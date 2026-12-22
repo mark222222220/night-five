@@ -1,0 +1,25 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict');(async()=>{
+let b=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',args:['--enable-gpu']})
+try{
+let p=await b.newPage({viewport:{width:1280,height:800}}),errors=[]
+p.on('pageerror',e=>errors.push(e.message))
+const key=k=>p.keyboard.press(k),check=async e=>assert.ok(await p.evaluate(e),e),wait=ms=>p.waitForTimeout(ms)
+await p.goto('file://'+process.cwd()+'/qa.html');await p.waitForFunction('window.qa?.frame()>4')
+await key('Enter');await key('f');await key('g');await key('t');await key('z');await key('b');await key('n');await key('q');await key('k');await key(']');await wait(940)
+await check("qa.car.running&&qa.s.light===2&&qa.s.window>.3&&qa.s.heat===1&&qa.s.defrost&&qa.s.turn===-1&&qa.s.playing&&qa.s.track.includes('VIADUCT')")
+await key('v');await key('c');await key('r');await key('x');await key('h');await key('u');await key('Period')
+await check("qa.s.turn===1&&qa.s.wiper===1&&!document.getElementById('hud').hidden&&qa.opt.manual&&qa.car.gear===2")
+await key('h');await key('u')
+await p.mouse.move(45,260);await p.mouse.down();await p.mouse.move(1279,260,{steps:8});await wait(860);await p.mouse.up();console.log('look-around',await p.evaluate(()=>qa.pose()[0]*180/Math.PI));await check('qa.pose()[0]>6.29');await key('i');await check('qa.pose()[0]===0')
+await key('o');await wait(980);await p.mouse.click(546,464);await wait(200);await check("qa.s.track.includes('BLUE HOUR')")
+await key('o');await wait(600);await key('Escape');await p.getByText('Камера',{exact:true}).click()
+await p.locator('[data-k=bank]').fill('7.5');await p.locator('[data-k=grain]').fill('0.15')
+await p.locator('[data-k=blur]').fill('0');await p.locator('[data-k=lead]').setChecked(false)
+await p.locator('[data-k=height]').fill('2');await p.locator('[data-k=rear]').fill('10');await wait(200);await p.screenshot({path:'mirror.jpg'})
+await p.getByText('Клавиши',{exact:true}).click();await p.locator('[data-key=KeyF]').click();await key('y');await key('Escape');await key('y');await check('qa.s.light===0')
+await p.reload();await p.waitForFunction('window.qa?.frame()>4');await check('qa.opt.height===2&&qa.opt.rear===10&&qa.opt.bank===7.5&&qa.opt.grain===.15&&qa.opt.blur===0&&!qa.opt.lead');await key('y');await check('qa.s.light===1')
+await p.evaluate(()=>{window.pad={axes:[.42,0,0,0],buttons:Array.from({length:16},(_,i)=>({pressed:false,value:i===7?.64:0}))};navigator.getGamepads=()=>[pad]})
+await wait(120);await check('qa.input().gas===.64&&qa.input().steer>.3');await p.evaluate(()=>{qa.opt.wheel=true;pad.axes=[-.6,0,-1,1]});await wait(200);await check('qa.input().wheel&&qa.input().gas===1&&qa.input().brake===0&&qa.input().steer<-.5')
+console.log('all inputs OK',errors);assert.equal(errors.length,0)
+}finally{await b.close()}
+})()

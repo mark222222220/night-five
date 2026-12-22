@@ -1,0 +1,19 @@
+{
+  "name": "night-five",
+  "version": "3.6.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "python3 build.py",
+    "qa": "python3 build.py qa",
+    "audio": "node render-mix.cjs",
+    "movie": "node film.cjs && sh film.sh",
+    "web": "python3 web.py"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.9"
+  }
+}

@@ -1,0 +1,23 @@
+const {chromium}=require('playwright'), assert=require('node:assert/strict')
+;(async()=>{
+const b=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',args:['--enable-gpu']})
+try{
+ const p=await b.newPage({viewport:{width:1440,height:900},deviceScaleFactor:2})
+ p.on('pageerror',e=>console.log('error',e.message));p.on('console',m=>console.log(m.type(),m.text().slice(0,400)))
+ await p.goto('file://'+process.cwd()+'/qa.html',{waitUntil:'domcontentloaded'})
+ console.log('before keys',await p.evaluate(()=>[performance.now(), !!window.qa]))
+ await p.keyboard.down('w')
+ await p.waitForFunction('window.qa?.frame()>3')
+ const show=async msg=>console.log(msg,await p.evaluate(()=>[performance.now(),qa.car.running,qa.frame(),qa.car.speed*3.6,qa.car.z,qa.car.gear,qa.s.light,qa.renderer.domElement.width,qa.opt.quality]))
+ await show('starting')
+ await p.waitForTimeout(3800);await show('w')
+ await p.keyboard.up('w');await p.screenshot({path:'first.jpg',quality:96})
+ assert.ok(await p.evaluate(()=>qa.car.speed>3))
+ await p.keyboard.press('p');await p.keyboard.down('ArrowDown');await p.waitForTimeout(2600);await show('reverse')
+ await p.keyboard.up('ArrowDown')
+ assert.ok(await p.evaluate(()=>qa.car.speed<-.5))
+ await p.keyboard.press('p')
+ await p.keyboard.down('ArrowUp');await p.waitForTimeout(6500); await show('bridge');await p.screenshot({path:'tarmac.jpg',quality:94})
+ await p.keyboard.up('ArrowUp')
+}finally{await b.close()}
+})()

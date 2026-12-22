@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+__pycache__/
+*.blend1
+*.part
+pack.js
+qa.html
+Ночная пятёрка.html

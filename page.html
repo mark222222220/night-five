@@ -1,0 +1,170 @@
+<!doctype html><html lang="ru"><head>
+<meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Ночная пятёрка · E34 · 3.6</title>
+<style>
+:root{color-scheme:dark;--ink:#f1ede3;--sub:#adb3b6;--orange:#ff9a52;--fine:#ffffff1b;--bg:#101315}
+*{box-sizing:border-box}body{margin:0;background:#050607;overflow:hidden;color:var(--ink);font:15px "Avenir Next",Arial,sans-serif;user-select:none}#game{display:block;width:100vw;height:100dvh;cursor:grab;touch-action:none}
+button,select{font:inherit;color:inherit;background:#262b30;border:1px solid #ffffff13;border-radius:5px;cursor:pointer;padding:9px 11px}button:active{transform:translateY(1px)}button:hover,select:hover{background:#3a3e41}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+[hidden]{display:none!important}
+#pause{display:flex;flex-direction:column;position:fixed;inset:0 0 0 auto;width:min(413px,100%);background:linear-gradient(116deg,#191c1ff7,#0c1013fa 82%);border-left:1px solid #464444;box-shadow:-7px 0 60px #0005;backdrop-filter:blur(16px);padding:24px 25px 22px}
+header,footer,.line,.pair,.title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding-bottom:19px}h1,h2,p{margin:0}h1{font:700 32px/1.1 "Avenir Next Condensed","Arial Narrow",sans-serif;letter-spacing:-.7px}header time{font:bold 22px "Courier New";color:var(--orange);letter-spacing:-1px}
+nav{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--fine)}nav button{font-size:14px;padding:9px 0 11px;background:none!important;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--sub)}nav button.active{border-color:var(--orange);color:var(--orange)}
+#scroller{padding:20px 2px 16px;overflow:auto;flex:1;scrollbar-width:thin;scrollbar-color:#515457 transparent;margin-right:-7px;padding-right:7px}#pane h2{font-size:17px;font-weight:600;margin:20px 0 10px}#pane h2:first-child{margin-top:0}#pane p,#pane small{display:block;color:var(--sub);font-size:13px;line-height:1.55;margin:6px 0 12px}#pane strong{font-weight:600}
+.line{font-size:14px;padding:9px 0;border-bottom:1px solid var(--fine)}.line button,.line select{padding:4px 10px;min-width:68px;text-align:center}
+.pair>*{flex:1}#map{display:block;width:100%;background:#0d1316;border:1px solid #ffffff17;border-radius:5px;margin:12px 0 16px}.title span,output{color:var(--orange);font-variant-numeric:tabular-nums}
+fieldset{border:0;padding:0;margin:20px 0}input[type=range]{width:100%;height:6px;margin:11px 0 8px;cursor:pointer;accent-color:var(--orange)}label{display:block;font-size:14px;cursor:pointer}input[type=checkbox]{width:18px;height:18px;accent-color:var(--orange);cursor:pointer}label.slider{margin:10px 0 15px}
+footer{border-top:1px solid var(--fine);padding-top:14px}footer button:first-child{flex:1;color:#1e140e;font-weight:600;background:#ffa569;border:0}footer button:first-child:hover{background:#ffbd88}
+#hud{display:flex;gap:12px;align-items:center;flex-wrap:wrap;position:fixed;left:18px;top:17px;right:18px;pointer-events:none;color:#dfded9;font-size:13px;text-shadow:1px 1px 4px #000}#hud>div{padding:8px 12px;background:#0b0e10bc;border-radius:5px}#hud strong{color:#ffae78}#hud button{margin-left:auto;pointer-events:auto;background:#0b0e10bc}
+#pause.withMusic{width:min(680px,100%)}
+#pause.withMusic nav{justify-content:space-between}
+#ym{padding:0 0 17px;border-bottom:1px solid var(--fine);margin-bottom:20px}
+.credits{padding-top:12px;border-top:1px solid var(--fine);line-height:1.55}.credits a{color:inherit;text-underline-offset:3px}.credits a:hover{color:var(--orange)}
+#ym h2{margin:0;font:600 19px/1.3 "Avenir Next",Arial,sans-serif}
+#ym .title{margin-bottom:12px}
+#ym label,#ym p,#ym a,#ym button{font-size:13px}
+#ym a{color:var(--orange);text-decoration:none}
+#ym a:hover{text-decoration:underline}
+#ym p{color:#c2c3c4;line-height:1.55;margin:9px 0}
+#ym .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+#musicUrl{font-family:inherit;font-size:14px;line-height:1.5;min-width:0;flex:1;background:#080b0f;border:1px solid #474d51;color:white;padding:10px 9px;border-radius:6px;user-select:text;-webkit-user-select:text}
+#musicUrl:focus{outline:1px solid var(--orange)}
+#ym #yConnect,.viewmode .active{color:#261504;background:#ffa569;font-weight:600}
+#ySlot{margin-top:13px;border-radius:10px;overflow:hidden;background:#181b1e}
+#ySlot iframe{width:100%;display:block;border:0}
+.viewmode{margin:0 0 16px}.viewmode button{font-size:13px}
+#pane #radioBack{width:100%;margin-bottom:8px}
+#fail{position:fixed;top:35%;width:100%;text-align:center}
+#padinfo{overflow-wrap:anywhere}#song{max-width:215px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+@media(max-height:620px){#pause{padding:13px 19px}header{padding-bottom:5px}h1{font-size:25px}#pane{padding-top:13px}footer{padding-top:8px}}
+@media(max-width:510px){#pause{padding:15px 14px}h1{font-size:27px}nav{gap:6px}nav button{font-size:13px}}
+/* Radio pop-up. The road and the six dashboard keys stay clickable. */
+#deck,#dNote{position:fixed;left:50%;bottom:clamp(16px,4vh,42px);transform:translateX(-50%);z-index:3}
+#deck{width:min(784px,96vw);--glow:#ffa34f;--orange:#ff9545}
+#dBar,#dList,#pause.quick{background:linear-gradient(175deg,#292a2bec 0%,#17181bf7 70%,#101214f7);box-shadow:inset 0 1px 1px #ffffff18,0 9px 36px #000b;border:1px solid #ffffff24;border-radius:12px;backdrop-filter:blur(16px)}
+#dBar{display:flex;align-items:center;padding:12px 14px;gap:14px}
+#deck button,#yQuick button{display:flex;align-items:center;justify-content:center;padding:0;border-color:#fff1;border-radius:6px;min-height:36px;font-size:13px;font-weight:600;letter-spacing:.025em;background:linear-gradient(#37393c,#222429);box-shadow:inset 0 1px #ffffff11,0 2px 3px #0009;color:#eee9e1}
+#deck button:hover,#yQuick button:hover{color:#ffb978;background:#363639;border-color:#ffa56199}
+#deck button:active{box-shadow:inset 0 1px 5px #0008}
+#deck svg{flex-shrink:0;pointer-events:none}
+#deck .dKeys,#deck .dTools{display:flex;align-items:center;gap:4px}
+#deck .dKeys button{width:44px;height:46px;color:#ffb570}
+#deck button#dPlay,#yQuick #yReturn{background:linear-gradient(#ffb56a,#f08237);color:#281608}
+#deck button#dPlay:hover,#yQuick #yReturn:hover{background:#ffbf78}
+#deck #dDial{position:relative;display:block;text-align:left;background:linear-gradient(150deg,#1d120b,#0d0906);color:var(--glow);text-shadow:0 0 10px #ff71245c;flex:1;min-width:0;height:65px;overflow:hidden;padding:7px 12px 8px;box-shadow:inset 0 2px 7px #000,0 1px #fff2;border:1px solid #000;font-family:Menlo,monospace}
+#deck #dDial:hover,#deck #dDial[aria-expanded=true]{border-color:#f7994266}
+#deck #dDial:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 2px,#42170836 2px 3px);pointer-events:none}
+.dName,.dMeta{display:flex;align-items:center;gap:13px}
+.dName{font-size:19px;margin-top:6px;justify-content:space-between}
+#dSong,#dTracks span,#dNote{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dMeta{font-size:11px;font-weight:500;letter-spacing:.05em;color:#e48a48}
+#dTime{margin-left:auto;white-space:nowrap;letter-spacing:0}
+#dProgress{position:absolute;background:var(--glow);width:100%;height:2px;box-shadow:0 0 5px #ffa34fa6;bottom:0;left:0;transform-origin:left center}
+#dMix{width:194px}
+#dMix>div{display:flex;align-items:center;gap:8px;font:12px Menlo,monospace}
+#dMix button{background:none;box-shadow:none;width:38px;min-height:30px;font:600 12px Menlo,monospace;border:0;color:#9da1a7}
+#dMix #dFM[aria-pressed=true],#dMix #dMute[aria-pressed=false]{color:var(--glow)}
+#dMix #dMute[aria-pressed=true]{text-decoration:line-through}
+#dMix output{text-align:right;min-width:35px}
+#dMix input{appearance:none;min-width:0;margin:0;height:28px;background:linear-gradient(90deg,#ff9944 var(--pos),#ffffff24 var(--pos)) center/100% 4px no-repeat}
+#dMix input::-webkit-slider-thumb{appearance:none;height:13px;width:13px;border-radius:50%;background:#ffb160;box-shadow:0 1px 4px #000a}
+#dMix input::-moz-range-thumb{height:13px;width:13px;border-radius:50%;background:#ffb160;border:0}
+#deck .dTools button{width:38px}
+#deck button#dLink{font-size:18px;font-family:Arial,sans-serif}
+#deck button#dClose,#deck button#dFold{border:none;background:none;box-shadow:none;width:30px;color:#a6a6a8}
+#deck button#dClose:hover,#deck button#dFold:hover{color:white}
+#dList{position:absolute;width:min(410px,100%);bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);padding:10px 12px 12px}
+.dHead,#dTracks button{display:flex;align-items:center;gap:10px}
+.dHead{padding:0 0 10px 9px;border-bottom:1px solid var(--fine)}
+#deck .dHead #dAdd{margin-left:auto;padding:6px 12px;font-size:12px;min-height:30px}
+#dTracks{max-height:min(300px,44vh);overflow:auto;overscroll-behavior:contain;scrollbar-color:#694933 transparent}
+#deck #dTracks button{background:none;box-shadow:none;border:0;color:#d6d6d5;text-align:left;padding:10px;justify-content:flex-start;width:100%;min-height:43px;gap:13px;margin-top:3px}
+#deck #dTracks button[aria-current]{background:#ff97421c;color:#ffa968}
+#deck #dTracks button:hover{background:#ffffff12}
+#dTracks small{color:#bb967a;font:13px Menlo,monospace}
+#dTracks svg{margin-left:auto;opacity:0}
+#dTracks button:hover svg,#dTracks [aria-current] svg{opacity:1}
+#dHint,#dNote{padding:9px 14px;background:#120d09ed;color:#ffae63;border-radius:6px;box-shadow:0 2px 15px #0008;border:1px solid #ffbc7f38;pointer-events:none}
+#dNote{font:600 14px Menlo,monospace;max-width:min(430px,89vw)}
+#dHint{position:fixed;z-index:5;font:600 13px "Avenir Next",Arial,sans-serif;padding:6px 10px}
+#yQuick{display:none}
+#pause.quick{inset:auto 2vw 3vh auto;padding:10px;width:auto;z-index:3}
+#pause.quick header,#pause.quick nav,#pause.quick footer,#pause.quick main,#pause.quick #ym>:not(#ySlot):not(#yQuick){display:none}
+#pause.quick #scroller,#pause.quick #ym{padding:0;margin:0;border:0;overflow:visible}
+#pause.quick #ySlot{margin:0;width:calc(560px * var(--scale));height:calc(380px * var(--scale))}
+#pause.quick iframe{display:block;width:560px;height:380px;transform-origin:top left;transform:scale(var(--scale))}
+#pause.quick #yQuick{display:flex;gap:6px;align-items:center;padding:0 0 10px}
+#pause.quick #yQuick button{font-size:clamp(10px,2.7vw,13px);padding:0 7px;flex:auto;font-weight:500}
+@media(max-width:790px){
+ #dBar{padding:9px;gap:8px}
+ #deck .dKeys button{width:36px}
+ #deck .dTools button{width:31px}
+ #dMix{width:166px}
+ .dMeta{gap:6px;font-size:10px}
+}
+@media(max-width:676px){
+ #deck{width:min(96vw,450px)}
+ #dBar{display:grid;grid-template-columns:1fr auto 30px;grid-template-areas:'dial dial x' 'transport mix mix' 'tools mix mix';padding:9px 12px}
+ #deck #dDial{grid-area:dial;height:54px}
+ .dName{margin-top:3px;font-size:16px}
+ .dKeys{grid-area:transport}.dTools{grid-area:tools}
+ #dMix{grid-area:mix;width:clamp(118px,43vw,205px)}
+ #dMix>div{gap:3px}
+ #dMix input{height:39px}
+ #dClose{grid-area:x}
+ #deck .dTools button{flex:1;min-height:32px}
+ #deck .dKeys button{height:38px;flex:1}
+ #dList{max-height:calc(100dvh - 205px);overflow:auto}
+}
+@media(max-height:520px){#deck{bottom:8px}#dList{max-height:calc(100dvh - 120px);overflow:auto}#dTracks{max-height:32vh}}
+@media(max-height:450px) and (max-width:676px){#dList{max-height:calc(100dvh - 200px)}}
+
+#pause nav{gap:6px;overflow-x:auto;scrollbar-width:none;flex-shrink:0}
+#pause nav button{white-space:nowrap;font-size:13px}
+#pause.studio{width:min(394px,45vw);padding:19px 21px}
+#pause.studio header{padding-bottom:10px}
+#pause.studio #scroller{padding-top:0}
+#pause.studio .inspect{position:sticky;top:0;display:grid;grid-template-columns:repeat(4,1fr);background:#16191b;padding:12px 0 11px;gap:3px;z-index:1}
+#pause.studio .inspect button{padding:9px 3px;font-size:12px}
+#pause.studio .inspect .active{color:#211407;background:#ffac6f;font-weight:600}
+.choice{padding:7px 0;border-top:1px solid var(--fine)}
+.choice .title{font-size:14px;margin-bottom:6px}.choice span{font-size:13px}
+.tones{display:flex;gap:9px}
+.tones button{flex:1;padding:2px;height:34px;background:#090a0d;border-color:#ffffff30}
+.tones button i{display:block;width:100%;height:100%;border-radius:3px;background:linear-gradient(154deg,#ffffff22,transparent 50%,#0002),var(--dye);box-shadow:inset 0 1px 0 #ffffff35;pointer-events:none}
+.choice button:hover{border-color:#ffe8ce}
+.choice button[aria-pressed=true]{border-color:#ffab64;box-shadow:0 0 0 1px #ffab64}
+.scents{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.scents button{font-size:12px;padding:8px 0}
+.scents [aria-pressed=true]{color:#ffb77b;background:#402b1f}
+#stockInterior{width:100%;padding:8px;font-size:13px;color:#c5c6c6;background:transparent}
+#stockInterior:hover{background:#ffffff0b}
+@media(max-width:890px){#pause.studio{padding:14px}#pause.studio nav button{font-size:12px}#pause.studio h1{font-size:24px}#pause.studio footer button{font-size:13px}}
+@media(max-width:710px){#pause.studio{inset:auto 0 0;width:100%;height:50dvh;padding:7px 15px 9px;border-top:1px solid #ffffff25}#pause.studio header{display:none}#pause.studio .inspect{padding:6px 0}#pause.studio footer{padding-top:7px}#pause.studio nav button{padding:4px 0}#pause.studio .choice{padding:7px 0}}
+@media(max-width:395px){#pause nav button{font-size:11.5px}}
+</style><style>#game{outline:none}#boot{position:fixed;inset:0;display:grid;place-content:center;background:radial-gradient(ellipse at 44% 46%,#14191e,#040506 65%);text-align:center;color:#c8c5bf;font-size:14px;line-height:1.7;letter-spacing:.03em}#boot b{font:600 34px Menlo,monospace;color:#ffa761;text-shadow:0 0 14px #ff572e4a}#boot small{margin:18px auto;width:132px;overflow:hidden;height:1px;background:#3f3630}#boot small:before{content:"";display:block;width:62px;height:100%;background:#ffab64;animation:start 1.6s infinite ease-in-out}@keyframes start{0%{transform:translateX(-120%)}100%{transform:translateX(250%)}}</style></head><body>
+<canvas id="game" title="" aria-label="Ночная пятёрка. Enter — зажигание, F — свет, W — газ, Esc — управление"></canvas>
+<div id="hud" hidden><div id="read"></div><div id="tip"></div><button id="settings">Пауза · Esc</button></div>
+<section id="deck" hidden aria-label="Магнитола"></section>
+<div id="dHint" hidden></div><div id="dNote" role="status" hidden></div>
+<div id="boot"><b>12:17</b><small></small>W или ↑ · поехать　 3 · камера　 4 · день / ночь　 5 · салон　 O · магнитола　 Y · музыка</div><aside id="pause" hidden aria-label="Пауза">
+<header><h1>Ночная пятёрка</h1><time></time></header>
+<nav></nav>
+<div id="scroller">
+<section id="ym" hidden>
+<div id="yQuick"><button id="yRadio">Магнитола</button><button id="yChange">Сменить ссылку</button><button id="yReturn">К рулю · O</button></div>
+<div class="title"><h2>Яндекс Музыка</h2><span id="yStatus">По ссылке</span></div>
+<form id="yLink">
+<label for="musicUrl">Исполнитель, трек, альбом или открытый плейлист</label>
+<div class="row"><input id="musicUrl" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="4096" placeholder="music.yandex.ru/…" required><button id="yConnect" type="submit">Подключить</button></div>
+</form>
+<div id="ySlot" hidden></div>
+<p id="yMessage" role="status"></p>
+<div class="row"><a id="yVisit" href="https://music.yandex.ru/" rel="noopener noreferrer" target="_blank">Открыть Яндекс Музыку ↗</a><button type="button" id="yStop" hidden>Отключить</button></div>
+</section>
+<main id="pane"></main></div>
+<footer><button id="play">Продолжить　 Esc</button><button id="full">Во весь экран</button></footer>
+</aside>
+<input id="songs" type="file" multiple accept="audio/*" hidden>
+<div id="fail" hidden>Для игры нужен WebGL 2. Открой файл в Chrome или Safari с графическим ускорением.</div>
+<script>/*APP*/</script></body></html>
