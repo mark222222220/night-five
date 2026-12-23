@@ -43,7 +43,7 @@ export function makeGrain(renderer){
   const frame=Math.floor(s.time*24)
   if(frame!==previous){offset.value.set(rnd(),rnd());previous=frame}
   scale.value=Math.min(1.25,1000/renderer.domElement.height)
-  strength.value=amount*(s.day?.54:1.)
+  strength.value=amount*(s.day?.32:1.)
   renderer.render(stage,camera)
  }
 }

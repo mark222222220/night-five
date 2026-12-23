@@ -35,6 +35,8 @@ function pack(name,data){
 }
 mkdirSync('packs',{recursive:true})
 try{
+ pack('detail',{scan:reduce(scan,1024),bark:reduce(bark,768),skins:reduce(skins,1024),rooms:mip(rooms,1536)})
+ if(!process.argv.includes('--detail-only')){
  pack('surfaces',{scan:reduce(scan,512),bark:reduce(bark,512),skins:reduce(skins,512),rooms:mip(rooms,1024)})
  pack('city',{branch:mip(branch,512,true),images:images.map(x=>mip(x,640)),plates:mip(plates,768),labels:mip(labels,768),reflections:mip(reflections,1024),maps:maps.map(x=>mip(x,512,x.startsWith('data:image/png')))})
  for(const d of Object.values(cabin.materials))for(const k of ['png','mask'])if(d[k]?.length>50000)d[k]=mip(d[k],512,true).split(',')[1]
@@ -71,4 +73,5 @@ try{
   a=end
  }
  pack('district',{town:encode(gzipSync(Buffer.concat(town),{level:9})),parts:remaining,payload:encode(deflateSync(Buffer.concat(pieces),{level:9}))})
+ }
 }finally{rmSync(tmp,{recursive:true,force:true})}

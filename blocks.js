@@ -33,6 +33,35 @@ async function loadTownGeometry() {
 export async function district(scene,road,material,glow){
  const [library]=await Promise.all([loadTownGeometry(),townReady()])
  const instances=[],props=[]
+ // Near and distant meshes share a transform. Each pair uses complementary samples.
+ function blendMaterial(){
+   return new T.ShaderMaterial({uniforms:{...material.uniforms,lodCoverage:{value:1}},side:material.side,
+    vertexShader:material.vertexShader,fragmentShader:material.fragmentShader})
+ }
+ function blend(entry,dist,start,span){
+   const {mesh,near,far,wheels}=entry
+   if(!far||far===near){
+    if(wheels)for(const hub of wheels)hub.visible=false
+    return
+   }
+   const f=1-T.MathUtils.smoothstep(dist,start,start+span)
+   if(f<=0||f>=1){
+    if(entry.ghost)entry.ghost.visible=false
+    mesh.geometry=f===1?near:far;mesh.material=material
+    if(wheels)for(const hub of wheels){hub.visible=f===1;hub.material=material}
+    return
+   }
+   if(!entry.ghost){
+    entry.ghost=new T.Mesh(far,blendMaterial())
+    entry.ghost.name=mesh.name+' · distance'
+    entry.ghost.layers.mask=mesh.layers.mask
+    entry.blendMat=blendMaterial();mesh.add(entry.ghost)
+   }
+   mesh.geometry=near;mesh.material=entry.blendMat
+   entry.blendMat.uniforms.lodCoverage.value=f
+   entry.ghost.visible=true;entry.ghost.material.uniforms.lodCoverage.value=-f
+   if(wheels)for(const hub of wheels){hub.visible=true;hub.material=entry.blendMat}
+ }
  function place(name,x,z,yaw=0,scale=1,far=null){
   const mesh=new T.Mesh(library[name],material)
   mesh.scale.x=scale;mesh.position.set(x,0,z);mesh.rotation.y=-yaw;mesh.updateMatrix()
@@ -254,16 +283,14 @@ export async function district(scene,road,material,glow){
   for(let item of props){
    const d=(item.x-car.x)**2+(item.z-car.z)**2
    const m=item.mesh
-   m.visible=d<(119+item.radius)**2
-   if(item.far)m.geometry=d<(item.lod*(s.quality===0?.69:s.quality===2?1.26:1))**2?item.near:item.far
+   m.visible=d<(u.drawRange.value+14+item.radius)**2
+   if(m.visible&&item.far)blend(item,Math.sqrt(d),item.lod*[.92,1.13,1.44][s.quality],s.day?24:16)
   }
   let closest=1e8,other=null
   for(let b of traffic){
    let d=(b.x-car.x)**2+(b.z-car.z)**2
-   b.mesh.visible=d<16000
-   const detailed=b.damage>.001||d<(s.quality===0?23:42)**2
-   b.mesh.geometry=detailed?b.near:b.far
-   for(const wheel of b.wheels)wheel.visible=detailed
+   b.mesh.visible=d<(u.drawRange.value+17)**2
+   if(b.mesh.visible)blend(b,b.damage>.001?0:Math.sqrt(d),[31,44,55][s.quality],18)
    if(b.route&&d<closest){closest=d;other=b}
   }
   let n=0

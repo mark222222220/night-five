@@ -79,7 +79,7 @@ export async function makeWorld(){
  let win=winter()
  const scene=new T.Scene(),road=roads(),mat=await materials(road),u=mat.u
  await win
- let sphere=new T.Mesh(new T.SphereGeometry(157,28,12),mat.sky);sphere.renderOrder=100;scene.add(sphere)
+ let sphere=new T.Mesh(new T.SphereGeometry(274,48,20),mat.sky);sphere.renderOrder=100;scene.add(sphere)
  const pack=makeSnowpack(scene,u,road)
  pack.terrain(mat.ground)
  const glows=[],haze=new T.PlaneGeometry(1,1),glowMats={}
@@ -117,7 +117,8 @@ export async function makeWorld(){
   vertexShader:`attribute float bark;varying vec3 cutout;
   void main(){
    cutout=vec3(uv,bark);
-   gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+   vec4 localPosition=instanceMatrix*vec4(position,1.);
+   gl_Position=projectionMatrix*modelViewMatrix*vec4(localPosition.xyz,1.);
   }`,fragmentShader:`varying vec3 cutout;uniform sampler2D branch;
   void main(){
    if(cutout.z>15.5&&texture2D(branch,cutout.xy).a<.39)discard;
@@ -157,9 +158,11 @@ export async function makeWorld(){
  }
  function update(dt,c,s){
   u.dayMode.value=s.day?1:0;u.brightness.value=s.brightness??1
-  town.update(c,s,u);pines.gather(c)
+  const range=s.day?[176,206,232][s.quality]:118
+  u.drawRange.value=range
+  town.update(c,s,u);pines.gather(c,range)
   for(let m of glows)m.visible=!s.day&&(m.position.x-c.x)**2+(m.position.z-c.z)**2<11000
-  pack.gather(c,s.quality)
+  pack.gather(c,s.quality,range)
   sphere.position.set(c.x,0,c.z)
   u.time.value=s.time;u.pixels.value=innerHeight
   u.pose.value.set(c.x,c.z,Math.cos(c.yaw),Math.sin(c.yaw))

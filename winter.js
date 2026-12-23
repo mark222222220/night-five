@@ -30,7 +30,7 @@ export async function winter(){
 export function forest(scene,trees,mat){
  const batches=[],tmp=new T.Object3D(),forward=new T.Vector3(),delta=new T.Vector3()
  for(let i=0;i<7;i++) for(let lod=0;lod<3;lod++){
-  let mesh=new T.InstancedMesh(model((i<3?'Spruce'+i:i<5?'Birch'+(i-3):'Thicket'+(i-5))+'L'+lod),mat,[120,520,1740][lod])
+  let mesh=new T.InstancedMesh(model((i<3?'Spruce'+i:i<5?'Birch'+(i-3):'Thicket'+(i-5))+'L'+lod),mat,[190,740,3600][lod])
   mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.count=0;mesh.userData.trees=true
   batches.push(mesh);scene.add(mesh)
  }
@@ -40,21 +40,41 @@ export function forest(scene,trees,mat){
   tmp.position.set(x,shrub?.17:-.24,z);tmp.scale.set(v,v,v);tmp.rotation.set(.016*Math.sin(x*5.7),x*12.86,.013*Math.sin(z*12.2))
   tmp.updateMatrix();return {m:tmp.matrix.clone(),x,z,t:t*3}
  })
- let nearby=[]
- function gather(c){nearby=data.filter(t=>(t.x-c.x)**2+(t.z-c.z)**2<116*116)}
+ let nearby=[],limit=118
+ function gather(c,range=118){
+  limit=range+4
+  nearby=data.filter(t=>(t.x-c.x)**2+(t.z-c.z)**2<(limit+13)**2)
+ }
+ function add(item,lod,mask){
+  const m=batches[item.t+lod]
+  if(m.count>=m.instanceMatrix.count)return
+  m.setMatrixAt(m.count,item.m)
+  // Use the spare component of an affine instance matrix for pixel coverage.
+  // Both the depth and colour shaders reconstruct a homogeneous w of one.
+  m.instanceMatrix.array[16*m.count+3]=mask
+  m.count++
+ }
  function draw(cam,mirror,quality,center){
   cam.getWorldDirection(forward)
-  let x=cam.matrixWorld.elements[12],z=cam.matrixWorld.elements[14],cs=Math.cos(Math.atan(Math.tan(Math.abs(cam.fov)*Math.PI/360)*cam.aspect)+.17+Math.abs(Math.asin(Math.max(-1,Math.min(1,forward.y)))))
+  let x=cam.matrixWorld.elements[12],z=cam.matrixWorld.elements[14],cs=Math.cos(Math.min(3.12,Math.atan(Math.tan(Math.abs(cam.fov)*Math.PI/360)*cam.aspect)+.19+Math.abs(Math.asin(Math.max(-1,Math.min(1,forward.y))))))
   if(center){x=center.x;z=center.z;cs=-2}
-  let max=mirror?80:116
+  let max=center?85:mirror?Math.min(limit,135):limit
   for(let m of batches)m.count=0
   for(let item of nearby){
-   let dx=item.x-x,dz=item.z-z,dist=Math.hypot(dx,dz)
-   if((item.t>=15&&dist>(mirror?42:77))||dist>max||dist>5&&dx*forward.x+dz*forward.z<cs*dist-5)continue
-   let lod=center?(dist<33?1:2):mirror?(dist<18?1:2):dist<[13,20,25][quality]?0:dist<[36,55,62][quality]?1:2
-   if(item.t>=15)lod=dist<16&&quality&&!mirror?0:dist<41&&!mirror?1:2
-   let m=batches[item.t+lod]
-   if(m.count<m.instanceMatrix.count)m.setMatrixAt(m.count++,item.m)
+   const dx=item.x-x,dz=item.z-z,dist=Math.hypot(dx,dz),bush=item.t>=15
+   if(dist>max||dist>5&&dx*forward.x+dz*forward.z<cs*dist-6)continue
+   if(mirror){add(item,dist<(center?36:20)?1:2,1);continue}
+   const d0=bush?16:[14,21,26][quality],d1=bush?49:[48,64,78][quality]
+   const end=bush?Math.min(max,108):max
+   if(dist>=end)continue
+   if(dist>end-23&&bush){add(item,2,1-T.MathUtils.smoothstep(dist,end-23,end));continue}
+   if(dist<d0){add(item,0,1);continue}
+   if(dist>=d1+18){add(item,2,1);continue}
+   if(dist>=d0+9&&dist<d1){add(item,1,1);continue}
+   const n=dist<d1?0:1,begin=n?d1:d0
+   const f=1-T.MathUtils.smoothstep(dist,begin,begin+(n?18:9))
+   if(f>0)add(item,n,f)
+   if(f<1)add(item,n+1,f===0?1:-f)
   }
   for(let m of batches){m.visible=m.count>0;if(m.visible){m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,16*m.count);m.instanceMatrix.needsUpdate=true}}
  }

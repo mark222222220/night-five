@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><head>
 <meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Ночная пятёрка · Зимний сезон · 4.0</title>
+<title>Ночная пятёрка · Зимний сезон · 4.1</title>
 <style>
 :root{color-scheme:dark;--ink:#f1ede3;--sub:#adb3b6;--orange:#ff9a52;--fine:#ffffff1b;--bg:#101315}
 *{box-sizing:border-box}body{margin:0;background:#050607;overflow:hidden;color:var(--ink);font:15px "Avenir Next",Arial,sans-serif;user-select:none}#game{display:block;width:100vw;height:100dvh;cursor:grab;touch-action:none}
@@ -183,11 +183,6 @@ body:has(#pause:not([hidden])) #hud{display:none}
  #touch .pedals{right:max(12px,env(safe-area-inset-right))}
  #touch button[data-drive=KeyW]{color:#8effdf;border-color:#70e9c6a6;min-width:66px}
  #touch button[data-drive=KeyS]{color:#ffc99a}
- #telemetry canvas{bottom:76px!important}
- #telemetry canvas:first-child{width:125px!important}
- #telemetry.interior canvas:first-child{right:-39px!important}
- #telemetry.interior canvas:nth-child(2){left:8px!important}
- #telemetry canvas:nth-child(2){width:165px!important}
  #game,button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none}
  #keysHelp{font-size:12px}
 }
@@ -198,12 +193,75 @@ body:has(#pause:not([hidden])) #hud{display:none}
 }
 @media(max-height:500px) and (min-width:711px){#pause.studio{width:43vw;padding:8px 12px}#pause.studio header{display:none}#pause.studio footer{padding-top:7px}#pause.studio nav button{padding:4px 0;font-size:10px}}
 @media(max-width:355px){#pause nav button{font-size:9px}#pause nav{gap:2px}}
+#mini{position:fixed;left:1.55vw;bottom:2.6vh;z-index:1;background:none;border:0;border-radius:50%;width:clamp(125px,min(16vw,24vh),256px);aspect-ratio:1;padding:0;filter:drop-shadow(0 3px 6px #0006);touch-action:manipulation}
+#mini canvas{display:block;width:100%;height:auto}
+#mini.cockpit{width:clamp(105px,min(10vw,16vh),160px);opacity:.91}
+#mini:hover{filter:drop-shadow(0 0 7px #65ffde8a)}
+#atlas{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;gap:clamp(16px,4vw,85px);background:radial-gradient(ellipse at 30% 50%,#122938ed,#070f17fc 88%);backdrop-filter:blur(16px);padding:3vh 4vw}
+.paperMap{width:min(84dvh,57vw);border:1px solid #bddded45;box-shadow:0 12px 60px #031016ac;overflow:hidden;border-radius:12px}
+.paperMap canvas{width:100%;display:block;cursor:crosshair;touch-action:manipulation}
+.navList{width:min(26vw,355px);display:flex;flex-direction:column;gap:13px;max-height:92dvh;overflow:auto;overscroll-behavior:contain}
+.navList small{font:bold 11px/1.35 Menlo,monospace;color:#72ffe1;letter-spacing:.08em}
+.navList h2{color:#f3fbff;margin:0;font:900 italic clamp(28px,3.3vw,49px)/1.07 "Avenir Next","Helvetica Neue",Arial}
+.navList p{margin:0;color:#b1c6d1}
+.navList output{font-weight:bold;font-variant-numeric:tabular-nums;color:#8effea}
+.navList output:empty{display:none}
+.navList>button{flex-shrink:0}
+.spots{display:flex;flex-direction:column;gap:6px}
+.spots button{display:flex;align-items:center;text-align:left;background:#9bd3f010;font-weight:600;gap:13px;border:1px solid #a7d6ef1c}
+.spots i{border-radius:50%;display:grid;place-items:center;font:700 14px Arial;width:24px;height:24px;border:1px solid currentColor;color:#83dfcf}
+.spots button:hover,.spots button[aria-pressed=true]{color:#87ffe1;background:#5dffdb19;border-color:#76ffe195}
+#returnRoad{font-weight:800;background:#66ffdf;color:#091927;border:0;min-height:44px}
+#map{cursor:zoom-in}
+#telemetry .rpm{bottom:0;right:.7vw;width:clamp(155px,min(21vw,31vh),320px)}
+#telemetry.interior .rpm{width:clamp(170px,16vw,258px);right:0;bottom:12px}
+#telemetry .combo{width:clamp(244px,32vw,495px);top:2.2vh;left:50%;transform:translateX(-50%);filter:drop-shadow(0 3px 4px #07111c38)}
+#telemetry.interior .combo{width:clamp(212px,23vw,300px)}
+#balance{position:absolute;display:flex;align-items:center;gap:8px;top:3.1vh;right:2.3vw;padding:6px 12px 6px 10px;background:linear-gradient(115deg,#06141dda,#0b1924a6);border:1px solid #ffffff36;border-radius:7px;box-shadow:0 2px 6px #10243120;font:italic 900 17px "Avenir Next",Arial}
+#balance:before{content:'₵';width:17px;height:17px;border-radius:50%;color:#0a1a22;display:grid;place-items:center;font:bold 13px Arial;background:#ffc36f}
+#balance small{padding-left:9px;margin-left:4px;border-left:1px solid #d6f1ff33;color:#88ffe9}
+#balance small:empty,.interior #balance{display:none}
+#telemetry .wheelScore b{background:linear-gradient(120deg,#0c212cef,#031722c9);border-radius:3px 6px 3px 3px;font-size:15px;letter-spacing:.02em;box-shadow:0 2px 10px #05131c70}
+#telemetry .wheelScore:after{box-shadow:0 0 3px #00131e,0 0 0 4px #65ffdf45}
+body:has(#atlas:not([hidden])) #hud{display:none}
+body:has(#hud:not([hidden])) #balance{display:none}
+body:has(#hud:not([hidden])) .combo{top:68px!important}
+@media (pointer:coarse){
+ #mini,#mini.cockpit{bottom:max(83px,calc(77px + env(safe-area-inset-bottom)));left:10px;width:clamp(89px,min(15vw,25vh),130px)}
+ #mini.cockpit{width:85px}
+ #telemetry .rpm{bottom:78px;width:clamp(111px,min(19vw,33vh),167px);right:6px}
+ #telemetry.interior .rpm{bottom:76px;right:0;width:150px}
+ #telemetry .combo,#telemetry.interior .combo{width:clamp(190px,29vw,320px);top:46px}
+ #balance{right:12px;top:12px;padding:4px 8px;font-size:14px}#balance small{display:none}
+}
+@media (max-height:560px){
+ #atlas{padding:10px;gap:20px}
+ .navList{width:38vw;gap:7px;font-size:13px}
+ .navList p,.navList small{display:none}
+ .navList h2{font-size:23px}
+ .spots{display:grid;grid-template-columns:1fr 1fr}
+ .spots button{padding:6px;gap:5px}
+ .spots i{width:20px;height:20px;font-size:11px}
+ #returnRoad{min-height:36px}
+}
+@media (max-width:640px) and (orientation:portrait){
+ #balance{display:none}
+ #atlas{flex-direction:column;gap:15px;overflow:auto}
+ .paperMap{width:min(90vw,53dvh);flex:none}
+ .navList{width:90vw;font-size:13px;gap:8px}
+ .navList small,.navList p{display:none}
+ .navList h2{font-size:24px}
+ .spots{flex-direction:row;flex-wrap:wrap}
+ .spots button{padding:5px 7px;gap:5px}
+ .spots i{width:18px;height:18px;font-size:11px}
+}
+
 </style></head><body>
 <canvas id="game" title="" aria-label="Ночная пятёрка. Enter — зажигание, F — свет, W — газ, Esc — управление"></canvas>
 <div id="hud" hidden><div id="read"></div><div id="tip"></div><button id="settings">Пауза · Esc</button></div>
 <section id="deck" hidden aria-label="Магнитола"></section>
 <div id="dHint" hidden></div><div id="dNote" role="status" hidden></div>
-<div id="boot"><b>12:17</b><small></small><span id="keysHelp">W или ↑ · поехать　 3 · камера　 4 · день / ночь　 5 · салон　 O · магнитола　 6 · гараж　 Y · музыка</span></div><aside id="pause" hidden aria-label="Пауза">
+<div id="boot"><b>12:17</b><small></small><span id="keysHelp">W или ↑ · поехать　 3 · камера　 4 · день / ночь　 5 · салон　 O · магнитола　 6 · гараж　 7 · карта　 Y · музыка</span></div><aside id="pause" hidden aria-label="Пауза">
 <header><h1>Ночная пятёрка</h1><time></time></header>
 <nav></nav>
 <div id="scroller">

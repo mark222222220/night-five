@@ -9,9 +9,8 @@ sources={
  'scan':'scan','birch':'bark','scans3':'skins rooms','frond':'branch','townTextures':'images',
  'townLabels':'default:labels plates','reflections':'default:reflections','townMesh':'default:town',
  'winterdata':'parts payload','cabin-data':'default:cabin','hands-data':'default:hands',
- 'recordings':'samples','e34Maps':'maps','e34Mesh':'model','fresh-data':'default:designs','fleet':'default:fleet'
+ 'recordings':'samples','e34Maps':'maps','e34Mesh':'model','fresh-data':'default:designs','vaz':'default:vaz','w140':'default:w140'
 }
-if not Path('fleet.js').exists():sources.pop('fleet')
 with tempfile.TemporaryDirectory(dir='.') as tmp:
  stage=Path(tmp)
  for p in Path('.').glob('*.js'):
@@ -31,12 +30,14 @@ with Path('drive.js').open('a') as f:
 def entry(name):
  p=Path(name)
  return [str(p),p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest()[:14]]
-shared=[entry(n+'.js') for n in ('e34Mesh','fresh-data','fleet') if n in sources]+[entry('drive.js')]
-full=[entry(k+'.js') for k in sources if k not in ('scan','birch','scans3','e34Mesh','fresh-data','fleet')]
-small=[entry(p) for p in sorted(Path('packs').glob('*.bin'))]
+shared=[entry(n+'.js') for n in ('e34Mesh','fresh-data','vaz','w140') if n in sources]+[entry('drive.js')]
+full=[entry(k+'.js') for k in sources if k not in ('scan','birch','scans3','e34Mesh','fresh-data','vaz','w140')]
+small=[entry(p) for p in sorted(Path('packs').glob('*.bin')) if not p.name.startswith('detail-')]
+detail=[entry(p) for p in sorted(Path('packs').glob('detail-*.bin'))]
+assert detail,'Rebuild the texture packs using --mips'
 mip=[row for row in small if 'surfaces' in row[0]]
 high=[entry(p) for p in [*sorted(Path('.').glob('scan-*.js')),*sorted(Path('.').glob('skins-*.js')),Path('birch.js')]]
-manifest=dict(common=shared,desktop=full+mip,mobile=small,hd=high,
+manifest=dict(common=shared,desktop=full+detail,mobile=small,hd=full+mip+high,
  names={k+'.js':v.split(':')[-1].split()[0] for k,v in sources.items() if ':' in v})
 html=Path('page.html').read_text()
 style="""<link rel="icon" href="lights.svg" type="image/svg+xml">
@@ -49,7 +50,7 @@ style="""<link rel="icon" href="lights.svg" type="image/svg+xml">
 #boot b{font:500 14px Menlo,monospace;letter-spacing:.03em;color:#ffe1c1;text-shadow:none;margin:0 auto 28px}
 #boot button{margin:0 auto 16px}
 </style>"""
-html=html.replace('</head>',style+'</head>').replace('<b>12:17</b><small></small>','''<div class="edition">ЗИМНИЙ СЕЗОН　/　4.0</div><div class="intro">Ночная пятёрка</div><small></small><b role="status">Загрузка · 0%</b><button hidden id="retry">Повторить загрузку</button>''')
+html=html.replace('</head>',style+'</head>').replace('<b>12:17</b><small></small>','''<div class="edition">ЗИМНИЙ СЕЗОН　/　4.1</div><div class="intro">Ночная пятёрка</div><small></small><b role="status">Загрузка · 0%</b><button hidden id="retry">Повторить загрузку</button>''')
 script='<script type="module">'+loader.replace("GAME_FILES",json.dumps(manifest))+'</script>'
 assert 'GAME_FILES' in loader
 html=html.replace('</head>','<style>#boot b{max-width:90vw;line-height:1.55}#boot #retry{padding:10px 24px}#boot [data-compact]{font-size:13px}</style></head>')

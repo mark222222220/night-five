@@ -26,7 +26,7 @@ export function makeCar(surface, nearby=()=>[], impact=()=>{}) {
   const a={wheels,reset,repair,ignite,shift,step,tune,model:0};
   function tune(id){
     a.model=id
-    const row=[[1510,2450,.317,3.23,.745,1.346,1.414],[970,1375,.294,3.91,.68,1.212,1.212],[2050,3670,.334,2.93,.782,1.52,1.52]][id]
+    const row=[[1510,2450,.317,3.23,.745,1.346,1.414],[970,1375,.302,3.91,.678,1.212,1.212],[2050,3670,.349,2.93,.8,1.52,1.52]][id]
     mass=row[0];inertia=row[1];radius=row[2];finalDrive=row[3];wheelbase=row[5]+row[6]
     wheels.forEach((w,i)=>{
       w.side=(i%2?1:-1)*(row[4]+(!id&&i>=2?.003:0))
@@ -72,7 +72,7 @@ export function makeCar(surface, nearby=()=>[], impact=()=>{}) {
       if(dx*dx+dz*dz>(r+2.63)**2) continue;
       const u=c*dx+s*dz,v=s*dx-c*dz;
       const half=a.model===1?.625:a.model===2?.765:.70
-      let x=clamp(u,-half,half),f=clamp(v,a.model===1?-1.905:a.model===2?-2.49:-2.24,a.model===1?1.83:a.model===2?2.305:2.12);
+      let x=clamp(u,-half,half),f=clamp(v,a.model===1?-2.10:a.model===2?-2.51:-2.24,a.model===1?1.68:a.model===2?2.26:2.12);
       let nx=x-u,nf=f-v;
       const dist=Math.sqrt(nx*nx+nf*nf);
       if(dist>=r) continue;

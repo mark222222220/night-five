@@ -43,8 +43,8 @@ export function directional(scene,u,pines,depthMat,needleDepth,atlas){
  return (renderer,s,reset)=>{
   const pos=u.pose.value
   target.set(pos.x,3,pos.y)
-  const moved=target.distanceToSquared(prior)>36
-  const gap=s.quality===0?.36:s.quality===1?.18:.09
+  const moved=target.distanceToSquared(prior)>16
+  const gap=s.quality===0?.19:s.quality===1?.11:.075
   if(!reset&&!moved&&s.time-last<gap)return
   prior.copy(target);last=s.time
   for(const axis of [right,up]){

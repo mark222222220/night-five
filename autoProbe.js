@@ -3,7 +3,7 @@ import * as T from 'three'
 // six on a cut or teleport. Reflective paint samples the prefiltered levels.
 export function makeAutoProbe(world,hero){
  const target=new T.WebGLCubeRenderTarget(256,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
- const camera=new T.CubeCamera(.32,166,target)
+ const camera=new T.CubeCamera(.32,298,target)
  const order=[0,5,1,4,2,3]
  const {root,uniforms}=hero
  const u=world.u

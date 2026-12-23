@@ -254,19 +254,24 @@ export function makeSnowpack(scene,u,road){
  }
  const tmp=new T.Matrix4(),view=new T.Vector3()
  function terrain(mat){
-  for(let [key,limit] of [['Road1',300],['Road0',90],['Drift0',600],['Drift1',240],['Drift2',96]]){
-    const mesh=new T.InstancedMesh(model(key),mat,limit)
+  for(let [key,limit] of [['Road1',300],['Road0',90],['Drift0',600],['Drift1',240],['Drift2',96],['Horizon',680]]){
+    const geo=key==='Horizon'?new T.PlaneGeometry(20.1,20.1,17,17).rotateX(-Math.PI/2):model(key)
+    const mesh=new T.InstancedMesh(geo,mat,limit)
     mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.count=0;scene.add(mesh);groups.push(mesh)
   }
  }
- function gather(car,quality){
+ let horizon=140
+ function gather(car,quality,range=118){
+   horizon=range+14
+   const steps=Math.ceil((horizon+16)/20)
    roadTiles.length=0
    const cx=Math.floor(car.x/20),cz=Math.floor(car.z/20)
-   for(let j=cz-7;j<=cz+7;j++)for(let i=cx-7;i<=cx+7;i++){
+   for(let j=cz-steps;j<=cz+steps;j++)for(let i=cx-steps;i<=cx+steps;i++){
      if(i< -16||i>=16||j< -19||j>=13)continue
      const x=i*20+10,z=j*20+10,r=Math.hypot(x-car.x,z-car.z)
-     if(r>138)continue
+     if(r>horizon+16)continue
+     if(r>115){roadTiles.push({x,z,group:5,s:15});continue}
      if(r>41){roadTiles.push({x,z,group:r<65?1:0,s:15});continue}
      for(let b=j*5;b<j*5+5;b++)for(let a=i*5;a<i*5+5;a++){
        const px=a*4+2,pz=b*4+2,d=Math.hypot(px-car.x,pz-car.z)
@@ -284,7 +289,7 @@ export function makeSnowpack(scene,u,road){
    for(let i=0;i<roadTiles.length;i++){
     const p=roadTiles[i],dx=p.x-x,dz=p.z-z,d=Math.sqrt(dx*dx+dz*dz)
     if(d>p.s*1.9&&dx*view.x+dz*view.z<d*cos-p.s*1.54)continue
-    if(d>(mirror?94:130)+p.s)continue
+    if(d>(mirror?Math.min(138,horizon):horizon)+p.s)continue
     const mesh=groups[p.group]
     if(mesh.count<mesh.instanceMatrix.count)mesh.setMatrixAt(mesh.count++,tmp.makeTranslation(p.x,0,p.z))
    }

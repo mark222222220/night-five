@@ -1,4 +1,6 @@
-import fleet from './fleet.js'
+import vaz from './vaz.js'
+import w140 from './w140.js'
+const fleet=[vaz,w140]
 import {unzlibSync} from 'three/addons/libs/fflate.module.js'
 import * as T from 'three'
 import {ornaments} from './trim.js'
@@ -27,7 +29,7 @@ function read([count,b64],packed=false){
  g.setAttribute('normal',new T.BufferAttribute(n,3,true))
  g.setAttribute('pigment',new T.BufferAttribute(t,4))
  g.setAttribute('uv',new T.BufferAttribute(uv,2,true))
- g.setIndex(new T.BufferAttribute(new Uint16Array(a.buffer.slice(count*17)),1))
+ g.setIndex(new T.BufferAttribute(new (count>65535?Uint32Array:Uint16Array)(a.buffer.slice(count*17)),1))
  return g
 }
 function decals(number){
@@ -378,11 +380,15 @@ export function makeE34(scene,worldU){
  root.name='BMW • 525i';root.visible=false;scene.add(root);root.add(suspension)
  let u=worldU
  if(!u)scene.traverse(o=>{if(o.material?.uniforms?.probeMap)u=o.material.uniforms})
+ const pending=[]
  const plates=[decals("525"),decals("001"),decals("500")]
  const uniforms={
   ...Object.fromEntries(['dayMode','solar','brightness','sunMap','sunProject','lampDepth'].map(k=>[k,u[k]])),
   ...Object.fromEntries(['prisms','badge','airFreshener','headNormal','rimLabel'].map((name,i)=>{
-    const tex=new T.TextureLoader().load(maps[i]);tex.anisotropy=4
+    const tex=new T.Texture()
+    const img=new Image();img.src=maps[i]
+    pending.push(img.decode().then(()=>{tex.image=img;tex.needsUpdate=true}))
+    tex.anisotropy=4
     return [name,{value:tex}]
   })),
   enamelColor:{value:new T.Color()},powderLevel:{value:0},roadSnow:{value:0},
@@ -395,7 +401,7 @@ export function makeE34(scene,worldU){
  const glow=new T.Group();suspension.add(glow)
  optics(glow,uniforms)
  const geometry=model.map(part=>read(part)),bodies=[],shapes=[geometry]
- const sizes=[[.745,1.346,1.414,.32,1,1],[.68,1.212,1.212,.294,.904,.878],[.782,1.52,1.52,.334,1.029,1.11]]
+ const sizes=[[.745,1.346,1.414,.32,1,1],[.678,1.212,1.212,.302,.96,.926],[.8,1.52,1.52,.349,1.043,1.13]]
  let loaded=-1
  const wheels=[],brakes=[]
  for(let i=0;i<4;i++){
@@ -433,7 +439,7 @@ export function makeE34(scene,worldU){
     wheels.forEach(m=>m.geometry=assets[2])
     brakes.forEach(m=>m.visible=id===0)
     glow.scale.set(width,id===1?.93:1,length)
-    glow.position.z=id===1?-.083:id===2?-.083:0
+    glow.position.z=id===1?.121:id===2?-.045:0
     shade.scale.set(width,length,1)
     uniforms.marks.value=plates[id];loaded=id
   }
@@ -462,7 +468,7 @@ export function makeE34(scene,worldU){
   uniforms.pane.value=s.window||0
   uniforms.country.value=Math.min(1,Math.max(0,(Math.hypot(car.x,car.z)-124)/62))
  }
- return {root,update,uniforms,wheels,brakes}
+ return {root,update,uniforms,wheels,brakes,ready:Promise.all(pending)}
 }
 
 // Screen-facing haze is separate from the model. The forward vector is

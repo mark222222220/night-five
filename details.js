@@ -37,15 +37,15 @@ export function wayfinding(scene,block,solid,road,uniforms){
  }
  return (car,s)=>{
   for(let m of markers){
-   m.visible=m.position.distanceToSquared(new T.Vector3(car.x,0,car.z))<7800
+   m.visible=(m.position.x-car.x)**2+(m.position.z-car.z)**2<(s.day?160:99)**2
   }
   fixtureMaterial.color.setScalar((s.day?.873:s.light?.34:.15)*(s.brightness??1))
   for(let m of signs){
    let dx=m.position.x-car.x,dz=m.position.z-car.z,d=Math.hypot(dx,dz)
-   m.visible=d<88
+   m.visible=d<(s.day?160:88)
    let facing=(dx*Math.sin(car.yaw)-dz*Math.cos(car.yaw))/d
    m.material.color.setScalar((s.day?.89:.211+.633*(s.light?1:0)*T.MathUtils.smoothstep(facing,.74,.98))*(s.brightness??1))
-   m.material.transparent=true;m.material.opacity=1-T.MathUtils.smoothstep(d,57,88)
+   m.material.transparent=true;m.material.opacity=1-T.MathUtils.smoothstep(d,s.day?102:57,s.day?160:88)
   }
  }
 }

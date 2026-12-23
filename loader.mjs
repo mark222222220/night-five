@@ -3,7 +3,9 @@ const files=GAME_FILES
 const box=document.getElementById('boot'),status=box.querySelector('b'),retry=document.getElementById('retry')
 const compact=globalThis.__compact=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1||/Android|iPhone|iPad/.test(navigator.userAgent)||navigator.connection?.saveData||new URLSearchParams(location.search).has('lite')
 const data=globalThis.__data={},chunks=new Map(),progress=new Map()
-const list=files.common.concat(compact?files.mobile:files.desktop)
+// Choose one complete set at launch. Never replace a live texture under the wheels.
+const full=!compact&&new URLSearchParams(location.search).has('hd')
+const list=files.common.concat(compact?files.mobile:full?files.hd:files.desktop)
 const total=list.reduce((n,r)=>n+r[1],0)
 let running=false,entered=false
 if(compact)document.getElementById('keysHelp').textContent='Управление на экране · Удобнее играть горизонтально'
@@ -51,18 +53,6 @@ async function moduleFor(bytes){
  const url=URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}))
  try{return await import(url)}finally{URL.revokeObjectURL(url)}
 }
-async function detail(){
- if(compact||navigator.connection?.saveData)return
- while(!box.hidden)await sleep(300)
- if(!globalThis.__detail||!document.getElementById('fail').hidden)return
- for(const item of files.hd){
-  while(document.hidden)await sleep(1000)
-  try{
-   const m=await moduleFor(await download(item,true))
-   for(const [key,url] of Object.entries(m.default||m.bark))await globalThis.__detail(key,url)
-  }catch{ /* The smaller mip remains bound. */ }
- }
-}
 async function start(){
  if(running)return
  running=true;retry.hidden=true
@@ -94,6 +84,10 @@ async function start(){
   for(const [path] of list){
    if(path.endsWith('.bin')||path==='drive.js')continue
    const m=await moduleFor(chunks.get(path))
+   if(path.startsWith("scan-")||path.startsWith("skins-")){
+    Object.assign(path.startsWith("scan-")?data.scan:data.skins,m.default)
+    continue
+   }
    for(const [name,value] of Object.entries(m))data[name==='default'?files.names[path]:name]=value
   }
   const engine=chunks.get('drive.js')
@@ -102,7 +96,6 @@ async function start(){
   await sleep(40)
   await moduleFor(engine)
   delete globalThis.__data
-  detail()
  }catch(err){
   console.warn(err)
   message(navigator.onLine?'Не загрузился файл '+err.message.slice(0,68)+'. Повтори попытку.':'Связь прервалась. Продолжим, когда появится интернет.')

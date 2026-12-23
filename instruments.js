@@ -11,82 +11,106 @@ function type(g,str,x,y,size,color=white,align='center',italic=true){
 function rule(g,x,y,w,h,tint){
  g.fillStyle=tint;g.fillRect(x,y,w,h)
 }
-function halo(g,x,y,r){
- const v=g.createRadialGradient(x,y,0,x,y,r)
- v.addColorStop(0,'#051019e8');v.addColorStop(.58,'#07141ec4');v.addColorStop(.83,'#09162377');v.addColorStop(1,'#0a142000')
- g.fillStyle=v;g.fillRect(x-r,y-r,2*r,2*r)
-}
 function arc(g,r,start,end,w,c){
  g.beginPath();g.strokeStyle=c;g.lineWidth=w;g.arc(0,0,r,start,end);g.stroke()
 }
 function drawDial(g,c,v,gear){
- const start=2.49,step=.638,rpm=clamp(c.rpm/1000,0,7),hot=rpm>6
+ const start=2.422,span=4.58,rev=clamp(c.rpm/7000,0,1),theta=start+span*rev
+ const hot=rev>.845?red:ice
  g.save();g.translate(146,146)
- halo(g,0,0,146)
- arc(g,104,start,start+step*7,15,'#031523c2')
- arc(g,123,start,start+step*7,1.4,'#e4faff73')
- for(let j=0;j<=70;j++){
-   const a=start+j*step/10,t=j%10===0
-   const color=j>=60?red:ice
-   arc(g,104,a-.021,a+.021,12,j<=rpm*10&&rpm>0?color:j>=60?'#ff665577':'#95b3c079')
-   arc(g,115,a-.007,a+.007,t?12:j%5?3:6,t?white:'#c5e1edaf')
-   if(t)type(g,j/10,Math.cos(a)*85,Math.sin(a)*85+5,15,j>50?red:white)
+ const shade=g.createRadialGradient(-15,-27,10,0,0,147)
+ shade.addColorStop(0,'#1c3443bd');shade.addColorStop(.58,'#071522df');shade.addColorStop(.78,'#06101ada');shade.addColorStop(.93,'#09111a61');shade.addColorStop(1,'#0c182200')
+ g.fillStyle=shade;g.fillRect(-146,-146,292,292)
+ arc(g,121,start,start+span,2,'#d7f4ff96')
+ arc(g,104,start,start+span,14,'#adc7da38')
+ arc(g,104,start+span*.85,start+span,14,'#ff553858')
+ g.shadowColor=hot;g.shadowBlur=10
+ arc(g,104,start,theta,13,hot)
+ g.shadowBlur=0
+ for(let i=0;i<=70;i++){
+  const t=start+span*i/70,long=i%10===0,mid=i%5===0
+  arc(g,116,t-.006,t+.006,long?13:mid?9:4,i>=60?red:long?white:'#cfe6eeae')
+  if(i<70)arc(g,104,t-.007,t+.007,16,'#071821ba')
+  if(long)type(g,String(i/10),Math.cos(t)*86,Math.sin(t)*86+5,16,i>=60?'#ff9572':white)
  }
- const ad=start+step*rpm
- g.save();g.rotate(ad)
- g.shadowColor=hot?red:ice;g.shadowBlur=8
- rule(g,92,-1.7,38,3.4,white);g.restore()
- type(g,gear,0,-34,27,hot?red:ice)
+ g.save();g.rotate(theta)
+ g.shadowBlur=9;g.shadowColor=hot
+ rule(g,94,-1.7,36,3.4,white)
+ g.restore()
  g.save();g.transform(.92,0,-.045,1,0,0)
  const digits=String(v).padStart(3,'0')
- for(let k=0;k<3;k++)type(g,digits[k],(k-1)*42,33,76,k<3-String(v).length?'#a1bdc152':white)
+ for(let j=0;j<3;j++)type(g,digits[j],(j-1)*45,24,80,j<3-String(v).length?'#94afbf52':white)
  g.restore()
- type(g,'км/ч',0,57,16,ice,'center',false)
- for(let i=0;i<2;i++){
-  const y=77+i*10
-  rule(g,-39,y,78,4,'#93b7c754')
-  rule(g,-39,y,78*(i?Math.max(c.brake,c.hand):c.throttle),4,i?red:ice)
- }
+ type(g,'КМ/Ч',0,48,14,'#cfdee7','center',false)
+ type(g,'×1000',0,-44,11,'#aac1cc','center',false)
+ // The two arcs under the gear show throttle and brake pressure.
+ arc(g,99,.92,2.22,5,'#abcad542')
+ arc(g,99,2.22-.61*c.throttle,2.22,5,ice)
+ arc(g,99,.92,.92+.61*Math.max(c.hand,c.brake),5,red)
+ g.beginPath();g.moveTo(-26,65);g.lineTo(30,65);g.lineTo(22,99);g.lineTo(-34,99);g.closePath()
+ g.fillStyle=hot;g.fill()
+ type(g,String(gear),-2,92,28,'#08151e')
  g.restore()
 }
+
 function strip(g,v,gear,c){
- g.save();g.translate(2,238)
- const bg=g.createLinearGradient(0,0,171,0)
- bg.addColorStop(0,'#050a0d00');bg.addColorStop(.46,'#08101ac2');bg.addColorStop(1,'#06080bde')
- rule(g,0,0,171,51,bg)
- type(g,v,95,34,35,white,'right')
- type(g,'км/ч',103,33,13,'#ecddca','left',false)
- type(g,gear,153,33,22,amber)
- for(let i=0;i<28;i++)rule(g,34+i*4.85,42,3.7,3,i<c.rpm*.004?i>=24?red:amber:'#9a928b70')
- g.restore()
+ g.save();g.translate(34,215)
+ const bg=g.createLinearGradient(0,0,229,0)
+ bg.addColorStop(0,'#05141b00');bg.addColorStop(.33,'#071822cb');bg.addColorStop(1,'#040c16d9')
+ rule(g,0,0,229,69,bg)
+ type(g,v,110,45,48,white,'right')
+ type(g,'КМ/Ч',119,42,15,'#ccdae3','left',false)
+ g.save();g.transform(1,0,-.17,1,0,0)
+ rule(g,182,12,39,35,ice)
+ type(g,gear,202,39,26,'#091e2d')
+ for(let i=0;i<35;i++)rule(g,31+i*5.45,54,4.2,5,i<c.rpm*.005?i>=30?red:ice:'#b2c4cd52')
+ g.restore();g.restore()
 }
-function panel(g,d,coins,cabin){
+function panel(g,d,time){
  const active=d.pot>0,done=d.result>0
- if(cabin&&!active&&!done)return
- g.save()
- const hue=done&&d.busted?red:cabin?amber:ice
- const grad=g.createLinearGradient(0,0,290,0)
- grad.addColorStop(0,'#06131de6');grad.addColorStop(.55,'#04131bba');grad.addColorStop(1,'#07152500')
- if(!cabin){
-  rule(g,0,108,252,31,grad)
-  g.strokeStyle=amber;g.lineWidth=2;g.beginPath();g.arc(16,123,7.7,0,Math.PI*2);g.stroke()
-  type(g,'₵',16,127,11,amber)
-  type(g,num(coins),33,129,18,white,'left')
-  if(d.total)type(g,num(d.total)+' очк.',108,128,15,'#dae9ec','left')
- }
- if(active||done){
-  const n=active?d.pot:d.last,front=active?'ДРИФТ   '+Math.round(d.angle)+'°':d.busted?'СЕРИЯ СОРВАНА':'СЕРИЯ   +'+d.coins+' ₵'
-  rule(g,0,12,298,88,grad)
-  rule(g,0,12,4,88,hue)
-  type(g,front,17,37,16,hue,'left')
-  type(g,num(n),14,83,44,white,'left')
-  if(active){
-   type(g,'×'+d.mult,Math.min(218,38+g.measureText(num(n)).width),82,29,hue,'left')
-   rule(g,0,97,212,3,'#9cc9d840');rule(g,0,97,212*d.left/1.5,3,hue)
+ if(!active&&!done)return
+ const hue=done&&d.busted?red:d.mult>=4?amber:ice
+ const pct=active?d.left/1.5:d.result/2.2
+ const growth=active?Math.min(1,d.time*8):Math.min(1,(2.21-d.result)*7)
+ const pulse=active&&d.mult>1?Math.max(0,1-(d.time%1.6)*3.1):0
+ g.save();g.globalAlpha=Math.min(1,pct*6,.35+growth)
+ g.translate(230,77-(1-growth)*11);g.scale(.94+.06*growth+.085*pulse,.94+.06*growth+.085*pulse)
+ const bg=g.createLinearGradient(-219,0,219,0)
+ for(const [x,c] of [[0,'#00172100'],[.24,'#03141ebf'],[.49,'#061725eb'],[.77,'#051624c7'],[1,'#05162400']])bg.addColorStop(x,c)
+ g.save();g.transform(1,0,-.225,1,0,0)
+ rule(g,-219,-42,438,87,bg)
+ rule(g,-169,42,338,3,'#b4d7de4d')
+ const left=Math.round(169*pct)
+ g.shadowBlur=8;g.shadowColor=hue
+ rule(g,-left,41,left*2,4,hue);g.shadowBlur=0
+ if(!done){
+  for(let i=0;i<5;i++){
+   const shift=(time*110+13*i)%56
+   g.globalAlpha=(1-shift/56)*.78
+   rule(g,146+shift,26-10*i,17,1.8,hue)
+   rule(g,-155-shift,24-10*i,17,1.8,hue)
   }
  }
+ g.globalAlpha=1
+ const tag=done?(d.busted?'СЕРИЯ СОРВАНА':'СЕРИЯ ЗАЧТЕНА'):'ДРИФТ   /   '+Math.round(d.angle)+'°'
+ rule(g,-85,-57,170,28,hue)
+ for(let i=0;i<3;i++){
+  rule(g,-96-8*i,-57,5,28,hue)
+  rule(g,91+8*i,-57,5,28,hue)
+ }
+ g.restore()
+ type(g,tag,9,-37,17,'#08141d')
+ const n=num(active?d.pot:d.last),bonus=active?'×'+d.mult:d.busted?'': '+'+d.coins+' ₵'
+ const font=n.length>6?48:64
+ g.font='italic 900 '+font+'px '+bold
+ const cnt=g.measureText(n).width
+ g.font='italic 900 34px '+bold
+ const w=bonus?g.measureText(bonus).width+14:0
+ type(g,n,-w/2,24,font,white)
+ type(g,bonus,cnt/2+6,21,34,active?hue:amber)
  g.restore()
 }
+
 export function instruments(s,c,opt,score){
  const hud=document.createElement('div')
  hud.id='telemetry';hud.style.cssText='position:fixed;inset:0;pointer-events:none;overflow:hidden'
@@ -97,7 +121,10 @@ export function instruments(s,c,opt,score){
   el.style.cssText='position:absolute;height:auto;'+css
   hud.appendChild(el);return g
  }
- const dial=canvas(292,292,''),board=canvas(300,144,'')
+ const dial=canvas(292,292,''),board=canvas(460,146,'')
+ dial.canvas.className='rpm';board.canvas.className='combo'
+ const balance=document.createElement('div');balance.id='balance';balance.innerHTML='<span></span><small></small>';hud.append(balance)
+ let wallet=''
  const marks=c.wheels.map((_,i)=>{const el=document.createElement('div')
   el.className='wheelScore';el.dataset.tyre=i
   el.innerHTML='<i></i><b></b>'
@@ -112,9 +139,6 @@ export function instruments(s,c,opt,score){
   const tag=w+'x'+h+out
   if(tag!==size){
    size=tag;hud.classList.toggle('interior',!out)
-   const dim=out?248*unit:202*unit
-   dial.canvas.style.cssText='position:absolute;width:'+dim+'px;right:'+(out?10*unit:-64*unit)+'px;bottom:'+(out?0:14*unit)+'px'
-   board.canvas.style.cssText='position:absolute;left:'+22*unit+'px;bottom:'+(out?21:0)*unit+'px;width:'+(out?300:219)*unit+'px'
    hud.style.setProperty('--pin',clamp(unit,.74,1.2))
   }
   const v=Math.round(Math.hypot(c.speed,c.lateral)*3.6),gear=c.gear<0?'R':c.gear||'N'
@@ -125,10 +149,16 @@ export function instruments(s,c,opt,score){
     else strip(dial,v,gear,c)
     lastA=a
   }
-  const b=[out,coins,score.pot|0,score.mult,score.left*70|0,score.last,score.result>0].join()
+  const b=[out,coins,score.pot|0,score.mult,score.left*70|0,score.last,score.result*60|0,score.total,score.pot?Math.floor(s.time*45):0].join()
   if(b!==lastB){
-    board.clearRect(0,0,300,144)
-    panel(board,score,coins,!out)
+    board.clearRect(0,0,460,146)
+    panel(board,score,s.time)
+    const value=coins+'|'+score.total
+    if(wallet!==value){
+     balance.firstChild.textContent=num(coins)
+     balance.lastChild.textContent=score.total?num(score.total)+' очк.':''
+     wallet=value
+    }
     lastB=b
   }
   const show=out&&score.pot>0

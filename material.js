@@ -12,9 +12,10 @@ export async function materials(roads){
   let im=new Image();im.src=url;await im.decode()
   let t=new T.Texture(im);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=6;t.needsUpdate=true;maps[name]={value:t}
  })])
- const u={solar:{value:sunDirection},dayMode:{value:0},sunMap:{value:0},sunProject:{value:new T.Matrix4()},brightness:{value:1},approaches:{value:Array.from({length:4},()=>new T.Vector4())},contactCars:{value:Array.from({length:6},()=>new T.Vector4())},ranks:{value:Array.from({length:8},()=>new T.Vector3())},...maps,...townTextures(),wetImage:{value:null},wetProject:{value:new T.Matrix4()},wetActive:{value:0},shadowDepth:{value:null},shadowTransform:{value:new T.Matrix4()},shadowsOn:{value:0},road:{value:roads.map},salt:{value:grain()},book:{value:atlas()},lamps:{value:Array.from({length:12},()=>new T.Vector4())},pose:{value:new T.Vector4()},beam:{value:new T.Vector4()},tail:{value:new T.Vector2()},rush:{value:new T.Vector4()},sky:{value:new T.Vector3(.112,.137,.167)},time:{value:0}}
+ const u={drawRange:{value:232},lodCoverage:{value:1},solar:{value:sunDirection},dayMode:{value:0},sunMap:{value:0},sunProject:{value:new T.Matrix4()},brightness:{value:1},approaches:{value:Array.from({length:4},()=>new T.Vector4())},contactCars:{value:Array.from({length:6},()=>new T.Vector4())},ranks:{value:Array.from({length:8},()=>new T.Vector3())},...maps,...townTextures(),wetImage:{value:null},wetProject:{value:new T.Matrix4()},wetActive:{value:0},shadowDepth:{value:null},shadowTransform:{value:new T.Matrix4()},shadowsOn:{value:0},road:{value:roads.map},salt:{value:grain()},book:{value:atlas()},lamps:{value:Array.from({length:12},()=>new T.Vector4())},pose:{value:new T.Vector4()},beam:{value:new T.Vector4()},tail:{value:new T.Vector2()},rush:{value:new T.Vector4()},sky:{value:new T.Vector3(.112,.137,.167)},time:{value:0}}
  const common=sunlight+`
  uniform sampler2D road,salt,book;
+ uniform float drawRange,lodCoverage;
  uniform vec3 ranks[8];uniform vec4 lamps[12],pose,beam,rush;uniform vec2 tail;
  uniform sampler2D shadowDepth;
  uniform mat4 shadowTransform;
@@ -33,12 +34,12 @@ export async function materials(roads){
    float scatter=exp(-distSun*5.2);
    float mass=smoothstep(.35,.642,cloud);
    float streak=texture2D(salt,vec2(x.x*.118,x.y*.275)).r-.5;
-   vec3 zenith=vec3(.243,.475,.741);
+   vec3 zenith=vec3(.168,.389,.681);
    vec3 horizon=mix(vec3(.823,.882,.931),vec3(.908,.872,.815),scatter);
    vec3 blue=mix(horizon,zenith,pow(smoothstep(0.,.8,v),.63));
    vec3 layer=mix(vec3(.62,.694,.776),vec3(.982,.971,.947),.73*scatter+.49*cloud);
    layer+=.065*streak+.12*(cloud-.5);
-   vec3 c=mix(blue,layer,mass*.867*smoothstep(.01,.19,v));
+   vec3 c=mix(blue,layer,mass*.76*smoothstep(.015,.22,v));
    c+=vec3(1.,.817,.566)*(.084*scatter+.226*exp(-distSun*84.)+.47*exp(-distSun*1721.))*(1.-.49*mass);
    return c+vec3(1.,.907,.78)*.48*(1.-smoothstep(.000056,.00019,distSun));
   }
@@ -64,10 +65,12 @@ export async function materials(roads){
   float d=length(rel);
   vec3 ray=rel/max(d,.001);
   if(dayMode>.5){
-   float mistDay=1.-exp(-d*(.00144+.000032*d));
-   vec3 airColor=vec3(.801,.851,.903);
-   if(d>56.)airColor=mix(airColor,night(ray),smoothstep(56.,114.,d));
-   return cameraGrade(mix(rgb,airColor,mix(mistDay,1.,smoothstep(105.,121.,d))));
+   float depth=d/drawRange;
+   float mistDay=1.-exp(-d*(.0011+.000012*d));
+   vec3 airColor=vec3(.785,.85,.928);
+   if(depth>.34)airColor=mix(airColor,night(ray),smoothstep(.34,.95,depth));
+   float horizon=mix(mistDay,1.,smoothstep(.62,1.,depth));
+   return cameraGrade(mix(rgb,airColor,horizon));
   }
   float air=1.-exp(-d*(.0028+.000096*d));
   air=mix(air,1.,smoothstep(93.,118.,d));
@@ -167,6 +170,12 @@ export async function materials(roads){
  }
  `
  const rolloff=`
+ // Interleaved pixel coverage avoids drawing two opaque models on top of each other.
+ void transitionMask(float amount){
+  if(amount>=1.)return;
+  float t=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+  if(amount<0.?t< -amount:t>=amount)discard;
+ }
  vec3 film(vec3 rgb){
    rgb=max(rgb,0.);
    return min(rgb,vec3(.59))+.424*(1.-exp(-max(rgb-.59,vec3(0.))*2.30));
@@ -322,7 +331,7 @@ export async function materials(roads){
   if(dayMode>.5){
    float visibility=sunVisibility(p,N)*bodyShade(p,solar*35.);
    float direct=visibility*max(0.,dot(N,solar));
-   vec3 light=vec3(.587,.679,.801)*(.87+.13*N.y)+vec3(1.,.858,.648)*direct*.988;
+   vec3 light=vec3(.542,.649,.79)*(.87+.13*N.y)+vec3(1.,.88,.714)*direct*1.14;
    rgb=albedo*(light+lamp*.645);
    float shine=max(0.,dot(refl,solar));
    rgb+=gloss*vec3(1.,.892,.687)*visibility*(.39*pow(shine,21.)+.78*pow(shine,154.));
@@ -370,6 +379,7 @@ export async function materials(roads){
  varying vec3 p,col,worldNormal,local;varying float bodyIndex;varying vec2 tc;varying float kind;
  `+townUniforms+`
  void main(){
+  transitionMask(lodCoverage);
   vec3 base=col;vec3 emissive=vec3(0.);
   if(kind>.5&&kind<2.5){vec4 t=texture2D(book,tc);if(t.a<.39)discard;base*=t.rgb;if(kind<1.5)emissive=t.rgb*smoothstep(.58,.865,t.r+.11*(t.r-t.b));}
   if(kind>2.5&&kind<3.5)emissive=col;
@@ -429,7 +439,7 @@ export async function materials(roads){
    float vis=sunVisibility(p,N);
    float side=max(0.,dot(N,solar))*vis;
    float bounce=.80+.17*N.y+.05*N.z-.04*N.x;
-   ill=vec3(.770,.848,.956)*bounce+vec3(1.,.865,.66)*.647*side+H*.55;
+   ill=vec3(.741,.828,.952)*bounce+vec3(1.,.875,.71)*.773*side+H*.55;
    float fres=pow(1.-clamp(dot(E,N),0.,1.),3.);
    float amt=smoothstep(-.19,.255,refl.y+(.5-r)*.083);
    spec=mix(vec3(.469,.535,.579),vec3(.58,.725,.871),amt)*(.113+.411*fres);
@@ -449,18 +459,20 @@ export async function materials(roads){
   gl_FragColor=vec4(haze(film(rgb),p),1.);
  }`})
  const trees=new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,vertexShader:`
- attribute float bark;varying vec2 leaf;varying vec3 p,col,N;varying float type;
+ attribute float bark;varying float lodWeight;varying vec2 leaf;varying vec3 p,col,N;varying float type;
  attribute vec3 color;
  void main(){
   vec4 m=instanceMatrix*vec4(position,1.);
+  lodWeight=instanceMatrix[0].w;m.w=1.;
   p=m.xyz;col=color;type=bark;leaf=uv;
   N=normalize(mat3(instanceMatrix)*normal);
   gl_Position=projectionMatrix*viewMatrix*m;
  }`,fragmentShader:common+rolloff+`
- varying vec3 p,col,N;varying float type;
+ varying float lodWeight;varying vec3 p,col,N;varying float type;
  varying vec2 leaf;uniform sampler2D branch;uniform sampler2D pine_bark_Diffuse,pine_bark_nor_gl,snow_02_Diffuse,birch,birch_nor;
  void main(){
   vec3 E=normalize(cameraPosition-p);
+  transitionMask(lodWeight);
   vec3 norm=normalize(N);norm*=sign(dot(norm,E));
   vec3 base=sqrt(col);
   vec2 uv=vec2(p.x*.45+p.z*.49,p.y*.5);

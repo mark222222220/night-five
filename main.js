@@ -1,6 +1,7 @@
 import {touch} from './touch.js'
 import {makeScore} from './scoring.js'
 import {garage} from './garage.js'
+import {navigation} from './navigator.js'
 import {instruments} from './instruments.js'
 import {framePaint,tickSnow} from './paint.js'
 import {stock,sanitize} from './trim.js'
@@ -24,7 +25,7 @@ import {makeUI} from './ui.js'
 async function run(){
 const $=id=>document.getElementById(id),D=Math.PI/180,lerp=(a,b,k)=>a+(b-a)*k
 const phone=globalThis.__compact??matchMedia('(pointer:coarse)').matches
-const preset={...stock,cabMotion:8,instruments:true,day:true,brightness:100,seat:1.5,height:0,back:0,fov:66,pitch:9.5,sens:1,motion:.88,bank:5,grain:1.55,precip:1.65,chaseDist:6.1,chaseLift:2.15,exterior:phone,blur:phone?.1:.55,trail:true,shake:.84,lead:true,dead:.09,curve:1,quality:phone?0:2,adaptive:true,manual:false,
+const preset={...stock,cabMotion:8,instruments:true,mapVisible:true,day:true,brightness:100,seat:1.5,height:0,back:0,fov:66,pitch:9.5,sens:1,motion:.88,bank:5,grain:1.55,precip:1.65,chaseDist:6.1,chaseLift:2.15,exterior:phone,blur:phone?.1:.55,trail:true,shake:.84,lead:true,dead:.09,curve:1,quality:phone?0:2,adaptive:true,manual:false,
   rear:0,rearY:0,left:0,leftY:0,right:0,rightY:0,motorLevel:1,fxLevel:.85,roadLevel:.92,volume:.48,radioFx:.67,wheel:false,steerAxis:0,gasAxis:2,brakeAxis:3,clutchAxis:-1,invert:true,haptic:.54,arcade:true,sport:true}
 let saved={}
 try{saved=JSON.parse(localStorage.getItem('N5-03')||'{}')}catch{}
@@ -79,25 +80,18 @@ car.reset(0,105,0)
 const chase=makeChase(world.town.nearby),exterior=makeE34(world.scene,world.u)
 const autoProbe=makeAutoProbe(world,exterior)
 exterior.root.visible=false
-const shell=new T.Scene(),cam=new T.PerspectiveCamera(64,1,.015,7),eye=new T.PerspectiveCamera(64,1,.045,182)
+const shell=new T.Scene(),cam=new T.PerspectiveCamera(64,1,.015,7),eye=new T.PerspectiveCamera(64,1,.045,315)
 const mirrors={},mirrorCams=[],mirrorTex={}
 for(let [id,w,h,fo] of [['rear',640,180,20],['left',384,220,36],['right',384,220,36]]){
  let tex=mirrors[id]=new T.WebGLRenderTarget(w,h)
  mirrorTex[id]=tex.texture
- mirrorCams.push({id,cam:new T.PerspectiveCamera(fo,w/h,.12,180),tex})
+ mirrorCams.push({id,cam:new T.PerspectiveCamera(fo,w/h,.12,298),tex})
 }
 const panels=bodywork(shell),cabin=await makeCabin(shell,mirrorTex),glass=makeGlass(shell,drawExterior),lighting=makeEnv(renderer,shell)
 drawExterior.cover(shell,cam)
 let width,height,frame=0,changed=true
-if(globalThis.__compact===false){
- const upholstery=await textures
- globalThis.__detail=async(key,url)=>{
-   const tex=upholstery[key]||world.u[key]?.value
-   if(!tex?.isTexture)return
-   const image=new Image();image.src=url;await image.decode()
-   tex.image=image;tex.needsUpdate=true;changed=true
- }
-}
+await textures
+await exterior.ready
 const pace=pacing(px=>{
  const pixel=px/Math.max(width,height)
  renderer.setDrawingBufferSize(width,height,pixel)
@@ -115,6 +109,7 @@ let held=new Set(),hud=false,phase=-1,wipeWait=0,aim=0,tilt=0,radio=0,glance=0,g
  shock=0,sideHit=1,impactKind='',winTarget=0,winHeld=0,last=0,acc=0
 const garageUI=garage(s,car,opt,save,resize,()=>{score.reset();chase.reset();driver.reset();shock=0;cameraMode(true)})
 const score=makeScore(garageUI.reward)
+const navMap=navigation(s,car,world,opt,pause)
 const meters=instruments(s,car,opt,score)
 const fingers=touch(s,action,()=>sound.unlock())
 let ui=makeUI({garageUI,opt,preset,s,car,maps,save,action,world,resize,pause,sound})
@@ -145,13 +140,17 @@ function cameraMode(out){
 function pause(next=!s.paused,page=0,studio=null){
  s.paused=next;fingers.release();resumeOnDrive=false;held.clear();winHeld=0;edge=0;changed=true
  s.preview=null;s.studio=studio
- if(s.paused){showDeck(false);ui.open(page)}
+ s.atlas=!!next&&page===7
+ navMap.open(s.atlas)
+ if(s.atlas){showDeck(false);ui.close()}
+ else if(s.paused){showDeck(false);ui.open(page)}
  else {ui.close();screen.focus({preventScroll:true})}
  sound.update(0,car)
 }
 function action(code,viaClick=false){
  if(viaClick&&(code==='ArrowUp'||code==='ArrowDown'))code=code==='ArrowUp'?'Period':'Comma'
  if(code==='Escape'){if(s.deck){if(!ui.deck.fold())showDeck(false)}else pause();return}
+ if(code==='Digit7'){pause(!s.atlas,7);return}
  if(s.paused&&!viaClick)return
  if(code==='KeyY'){pause(true,4);return}
  if(code==='Digit6'){pause(true,6);return}
@@ -222,14 +221,14 @@ function restore(home){
  shock=radio=glance=glanceSpeed=0;driver.reset();chase.reset();resetView();changed=true
 }
 function physical(e){
- if(/^Numpad[0123456]$/.test(e.code))return 'Digit'+e.code.at(-1)
+ if(/^Numpad[01234567]$/.test(e.code))return 'Digit'+e.code.at(-1)
  if(e.code&&e.code!=='Unidentified')return e.code==='NumpadEnter'?'Enter':e.code
  let key=(e.key||'').toLowerCase()
  let i='йцукенгшщзфывапролдячсмить'.indexOf(key)
  if(i>=0&&key)return 'Key'+'QWERTYUIOPASDFGHJKLZXCVBNM'[i]
  if(/^[a-z]$/.test(key))return 'Key'+key.toUpperCase()
  if(['х','ъ','[',']','-','=','+'].includes(key))return ({'х':'BracketLeft','ъ':'BracketRight','[':'BracketLeft',']':'BracketRight','-':'Minus','=':'Equal','+':'Equal'})[key]
- if(/^[0123456]$/.test(key))return 'Digit'+key
+ if(/^[01234567]$/.test(key))return 'Digit'+key
  if(key===' ')return 'Space'
  return e.key||''
 }
@@ -240,7 +239,8 @@ addEventListener('keydown',e=>{
  if(resumeOnDrive&&['KeyW','KeyS','ArrowUp','ArrowDown','Enter','Digit0','KeyP','KeyM'].includes(name(code)))pause(false)
  if(s.paused&&code!=='Escape'){
   if(!e.repeat&&e.target.id!=='musicUrl'){
-   if(name(code)==='Digit4'){e.preventDefault();action('Digit4',true)}
+   if(name(code)==='Digit7'){e.preventDefault();pause(!s.atlas,7)}
+   else if(name(code)==='Digit4'&&!s.atlas){e.preventDefault();action('Digit4',true)}
    else if(name(code)==='Digit6'){e.preventDefault();if(s.garage)pause(false);else pause(true,6)}
    else if(name(code)==='Digit5'){e.preventDefault();if(s.studio)pause(false);else pause(true,5)}
    else if(name(code)==='KeyY'){e.preventDefault();pause(false)}
@@ -473,6 +473,7 @@ function render(dt){
  world.reflect(renderer,eye,car,s,frame);world.draw(eye,false,s.quality);drawExterior(world.scene,eye,s,dt,discontinuous?0:opt.blur*(outside?1:.36),outside)
  if(!outside){renderer.clearDepth();renderer.render(shell,cam)}
  grain(s,opt.grain)
+ navMap.update(outside,glance>.1)
  meters(eye,outside,glance>.1||s.paused,garageUI.state.coins)
  fingers.update()
  ui.deck.update()
@@ -496,7 +497,7 @@ function tickFrame(now){
  while(acc+1e-11>=1/120){physics(1/120,controls);acc-=1/120}
  render(dt)
 }
-if(QA){window.qa={garageUI,score,sound,pick,exterior,chase,driver,grain,pace,drawExterior,shell,bake:require('./bake-probes.js').bake,world,car,s,opt,cam,eye,renderer,physics,input,action,render,pause,step:(dt,controls)=>{physics(dt,controls)},look:(a,t=0)=>{aim=a;tilt=t},pose:()=>[aim,tilt],frame:()=>frame,
+if(QA){window.qa={navMap,garageUI,score,sound,pick,exterior,chase,driver,grain,pace,drawExterior,shell,bake:require('./bake-probes.js').bake,world,car,s,opt,cam,eye,renderer,physics,input,action,render,pause,step:(dt,controls)=>{physics(dt,controls)},look:(a,t=0)=>{aim=a;tilt=t},pose:()=>[aim,tilt],frame:()=>frame,
  capture(dt,output=true){frame++;render(dt);if(output)return renderer.domElement.toDataURL('image/jpeg',.961).split(',')[1]},
  pilot:require('./lap-test.js').pilot}}
 requestAnimationFrame(animate)
