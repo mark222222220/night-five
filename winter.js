@@ -1,3 +1,4 @@
+import {unzlibSync} from 'three/addons/libs/fflate.module.js'
 import * as T from 'three'
 import {parts,payload} from './winterdata.js'
 const geom={}
@@ -5,9 +6,10 @@ export function model(id){if(!geom[id])throw Error('Модель '+id);return ge
 export async function winter(){
  let raw=atob(payload),byte=new Uint8Array(raw.length)
  for(let i=0;i<raw.length;i++)byte[i]=raw.charCodeAt(i)
- const buf=await new Response(new Blob([byte]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()
+ const buf=unzlibSync(byte).slice().buffer
  for(let [name,[at,n,ni]] of Object.entries(parts)){
   let geo=geom[name]=new T.BufferGeometry()
+  if(name.endsWith('L1'))geom[name.replace('L1','L0')]??=geo
   const float=new Float32Array(buf,at,n*5),ints=new Int16Array(buf,at,n*10),pos=new Float32Array(n*3),norm=new Float32Array(n*3),uv=new Float32Array(n*2),kind=new Uint8Array(n),color=new Float32Array(n*3)
   let colors=[0x574135,0x213429,0x395143,0xf8f7f1,0xa99b88,0x473933,0xbac8da,0x787976,0xe3e2d7,0x0c0d10,0xf4512b,0x203449,0x1c477a,0x212429,0x4c4a48,0x445567].map(x=>new T.Color(x))
   for(let i=0;i<n;i++){

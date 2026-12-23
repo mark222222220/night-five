@@ -80,7 +80,7 @@ export async function makeWorld(){
  const scene=new T.Scene(),road=roads(),mat=await materials(road),u=mat.u
  await win
  let sphere=new T.Mesh(new T.SphereGeometry(157,28,12),mat.sky);sphere.renderOrder=100;scene.add(sphere)
- const pack=makeSnowpack(scene,u)
+ const pack=makeSnowpack(scene,u,road)
  pack.terrain(mat.ground)
  const glows=[],haze=new T.PlaneGeometry(1,1),glowMats={}
  function glow(x,y,z,k,scale,parent=scene){

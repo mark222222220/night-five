@@ -72,11 +72,12 @@ export function spray(scene,u){
   const amount=clamp((speed-1.65)/13)
   if(amount>.001)for(let j=0;j<4;j++){
     let wheel=c.wheels[j],side=j%2?1:-1
-    let cut=clamp(wheel.spray),slip=clamp(wheel.slip+Math.abs(c.drift)*.83)
+    const plume=wheel.plume||0
+    let cut=clamp(wheel.spray+plume),slip=clamp(wheel.slip+Math.abs(c.drift)*.83)
     if(wheel.surface==='wet'||wheel.surface==='ice'||cut<.018)continue
     const flank=wheel.surface==='slush'||wheel.surface==='loose'
     const drive=clamp((.25+.72*cut+.5*slip)*(j>=2?1.12:.69))
-    carry[j]+=dt*amount*drive*(296+slip*485)*(s.quality===0?.38:1)
+    carry[j]+=dt*amount*drive*(296+slip*485+plume*860)*(s.quality===0?.38:1)
     const count=Math.floor(carry[j]);carry[j]-=count
     for(let k=0;k<count&&n<capacity;k++){
       const d=store[n++],puff=rnd()<.067
@@ -86,11 +87,17 @@ export function spray(scene,u){
       let delay=rnd()*dt
       d.x=wheel.x+(rnd()-.5)*.215-(b*c.speed+a*c.lateral)*delay
       d.z=wheel.z+(rnd()-.5)*.215+(a*c.speed-b*c.lateral)*delay
-      d.y=(flank?.14:.057)+rnd()*.043
+      const burst=plume>.04&&rnd()<.74
+      if(burst){
+        const ahead=j<2?.74:-.78
+        d.x+=a*side*.17+b*ahead;d.z+=b*side*.17-a*ahead
+        out+=side*plume*(1.6+3*rnd());along+=c.speed*.22
+      }
+      d.y=(burst?.31+plume*.22:flank?.14:.057)+rnd()*.043
       d.vx=a*out+b*along;d.vz=b*out-a*along
       d.vy=(puff?.56+rnd()*.91:.46+rnd()*2.73)*(.62+drive*.71+slip*.79)
       d.age=0;d.duration=puff?.58+rnd()*.83:.42+rnd()*.46
-      d.radius=puff?.22+.34*rnd():.005+rnd()**2*.058
+      d.radius=(puff?.22+.34*rnd():.005+rnd()**2*.058)*(burst?1+plume*.93:1)
       d.alpha=puff?.17+.27*drive:.48+.44*rnd()
       d.flake=+puff;d.random=rnd();d.stuck=false
     }

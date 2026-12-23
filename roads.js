@@ -29,7 +29,7 @@ export function roads(){
  path([[80,0],[131,-10],[178,-16]],9)
  path([[0,1],[37,1],[80,0]],9)
  path([[80,87],[121,87],[163,96]],9)
- const n=3200,c=canvas(n),g=c.getContext('2d',{willReadFrequently:true})
+ const n=globalThis.__compact?1536:3200,c=canvas(n),g=c.getContext('2d',{willReadFrequently:true})
  g.fillStyle='rgb(0,255,0)';g.fillRect(0,0,n,n)
  g.setTransform(n/span,0,0,n/span,n/2,n*(.5-cz/span));g.lineJoin=g.lineCap='round'
  function line(a,w,color,offset=0,shake=0){

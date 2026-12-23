@@ -1,13 +1,13 @@
 import {stock,finishes} from './trim.js'
 import {makeDeck} from './deck.js'
 import {makeYandex} from './yandex.js'
-export function makeUI({opt,preset,s,car,maps,save,action,world,resize,pause,sound}){
+export function makeUI({garageUI,opt,preset,s,car,maps,save,action,world,resize,pause,sound}){
  const $=id=>document.getElementById(id),pane=$('pane'),nav=document.querySelector('nav')
  const surfaces={packed:'Укатанный снег',loose:'Рыхлый снег',wet:'Мокрый асфальт',ice:'Лёд',slush:'Снежная каша'}
  const scroll=$('scroller'),ym=makeYandex(s,sound,refresh)
- const keys={Digit5:'Настройка салона',Digit4:'Сменить день и ночь',Digit3:'Сменить вид камеры',Digit1:'Вид из салона',KeyY:'Яндекс Музыка',
+ const keys={Digit6:'Гараж и магазин',Digit5:'Настройка салона',Digit4:'Сменить день и ночь',Digit3:'Сменить вид камеры',Digit1:'Вид из салона',KeyY:'Яндекс Музыка',
   Enter:'Зажигание',KeyW:'Газ',KeyS:'Тормоз и задний ход',KeyA:'Поворот влево',KeyD:'Поворот вправо',Space:'Ручник',Period:'Передача выше',Comma:'Передача ниже',ShiftLeft:'Сцепление',KeyU:'Помощь с передачами',KeyF:'Ближний свет',KeyG:'Дальний свет',KeyQ:'Левый поворотник',KeyR:'Правый поворотник',KeyV:'Аварийка',KeyE:'Один взмах',KeyC:'Режим щёток',KeyT:'Омыватель',KeyB:'Печка',KeyN:'Обдув стекла',KeyZ:'Опустить стекло',KeyX:'Поднять стекло',KeyJ:'Сигнал',KeyI:'Взгляд на дорогу',Tab:'Смотреть в зеркало, пока нажата',KeyO:'Открыть магнитолу',Digit2:'Эффект радио',KeyK:'Пуск и пауза',BracketLeft:'Предыдущий трек',BracketRight:'Следующий трек',Minus:'Тише',Equal:'Громче',KeyL:'Открыть аудиофайлы',KeyM:'Ремонт на дороге',KeyP:'Вернуться домой',Digit0:'Выехать на парковку',KeyH:'Подсказки'}
- let tabs=['Поездка','Камера','Клавиши','Руль','Музыка','Салон'],tab=0,pending=null
+ let tabs=['Поездка','Камера','Клавиши','Руль','Музыка','Салон','Гараж'],tab=0,pending=null
  let str=k=>({Period:'>',Comma:'<',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',BracketLeft:'[',BracketRight:']',Minus:'−',Equal:'+',Space:'Пробел',ShiftLeft:'Shift',ShiftRight:'Shift R'}[k]||k.replace(/^Key|^Digit/,''))
  const bind=k=>str(maps[k]||k)
  const deck=makeDeck({s,opt,action,save,sound,ym,bind})
@@ -57,7 +57,9 @@ export function makeUI({opt,preset,s,car,maps,save,action,world,resize,pause,sou
  function refresh(){
   const previous=s.studio
   s.studio=tab===5?(previous||'cabin'):null
-  $('pause').classList.toggle('studio',tab===5)
+  $('pause').classList.toggle('studio',tab===5||tab===6)
+  garageUI.enter(tab===6)
+  $('pause').classList.toggle('garage',tab===6)
   if(s.preview||previous||s.studio){s.preview=null;resize()}
   let top=scroll.scrollTop
   nav.innerHTML=tabs.map((v,i)=>'<button data-tab="'+i+'" class="'+(i===tab?'active':'')+'">'+v+'</button>').join('')
@@ -68,7 +70,7 @@ export function makeUI({opt,preset,s,car,maps,save,action,world,resize,pause,sou
   const views=()=>'<div class="pair viewmode"><button data-view="in" class="'+(s.exterior?'':'active')+'">Салон　'+bind('Digit1')+'</button><button data-view="out" class="'+(s.exterior?'active':'')+'">От третьего лица　'+bind('Digit3')+'</button></div>'
   if(tab===0){
    let damage=car.disabled?'Нет хода':car.damage>.02?'Повреждения '+Math.round(car.damage*100)+'%':car.running?'Мотор работает':'Мотор выключен'
-   pane.innerHTML=views()+daylight+'<div class="title"><strong>525i　E34</strong><span>'+damage+'</span></div><canvas id="map" width=680 height=640></canvas><div class="pair">'+btn('repair','Ремонт')+btn('park','На парковку')+btn('home','Домой')+'</div>'+
+   pane.innerHTML=views()+daylight+'<div class="title"><strong>'+garageUI.name()+'</strong><span>'+damage+'</span></div><canvas id="map" width=680 height=640></canvas><div class="pair">'+btn('repair','Ремонт')+btn('park','На парковку')+btn('home','Домой')+'</div>'+
     '<p>'+bind('Enter')+' зажигание　 '+bind('KeyF')+' фары　 '+bind('KeyE')+' дворники<br>'+['KeyW','KeyA','KeyS','KeyD'].map(bind).join(' ')+' или стрелки　 '+bind('Space')+' ручник　 '+bind('KeyH')+' подсказки<br>'+bind('Digit0')+' парковка　 '+bind('KeyP')+' двор　 '+bind('KeyM')+' ремонт</p>'+
     list('quality','Графика',['Экономная','Обычная','Высокая'])+toggle('adaptive','Подстраивать разрешение под нагрузку')+toggle('arcade','Аркадный дрифт')+toggle('sport','Ускоренный разгон')+toggle('manual','Переключать передачи вручную')+'<p>Магнитола открывается клавишей '+bind('KeyO')+', Яндекс Музыка — '+bind('KeyY')+'. Удерживай '+bind('Tab')+', чтобы посмотреть назад. Вращай камеру мышью. Правый клик или '+bind('KeyI')+' вернёт взгляд на дорогу. На приборной панели можно нажимать кнопки.</p>'
    pane.insertAdjacentHTML('beforeend','<p class="credits">Модель <a target="_blank" rel="noopener noreferrer" href="https://sketchfab.com/3d-models/bmw-e34-stance-style-ffe1a3a1bcb34e0bb80f1aa41c9edb46">BMW E34 [stance style]</a> · Myedsu<br>Диски <a target="_blank" rel="noopener noreferrer" href="https://sketchfab.com/3d-models/bbs-lm-93fbcf56ebab4be99f00b8b1246b6010">BBS LM</a> · Lexyc16　<a target="_blank" rel="noopener noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>Для игры изменены материалы, свет, подвеска, номерные знаки и анимация.</p>')
@@ -83,7 +85,7 @@ export function makeUI({opt,preset,s,car,maps,save,action,world,resize,pause,sou
    $('map').insertAdjacentHTML('afterend',opt.arcade?'<p>Для дрифта разгонись на парковке, держи газ и поверни. Коротко нажми '+bind('Space')+', чтобы увеличить угол заноса. Отпусти руль для выхода.</p>':'<p>Для заноса на парковке набери 45–50 км/ч. Удерживая газ, нажми '+bind('KeyA')+' и на полсекунды зажми '+bind('Space')+'. Отпусти ручник, через секунду отпусти '+bind('KeyA')+' и сбрось газ.</p>')
   }
   if(tab===1){
-   pane.innerHTML=views()+daylight+range('brightness','Яркость камеры',65,155,5,'%')+(s.exterior?'<h2>Камера за машиной</h2>'+range('chaseDist','Расстояние',4.7,9.5,.1,' м')+range('chaseLift','Высота',1.45,3.8,.05,' м')+'<p>Потяни мышью, чтобы осмотреть машину. Колесо меняет расстояние. Удерживай '+bind('Tab')+', чтобы посмотреть назад.</p>':'')+
+   pane.innerHTML=views()+daylight+range('brightness','Яркость камеры',65,155,5,'%')+range('cabMotion','Движение камеры в салоне',0,100,1,'%')+toggle('instruments','Спидометр и очки дрифта')+(s.exterior?'<h2>Камера за машиной</h2>'+range('chaseDist','Расстояние',4.7,9.5,.1,' м')+range('chaseLift','Высота',1.45,3.8,.05,' м')+'<p>Потяни мышью, чтобы осмотреть машину. Колесо меняет расстояние. Удерживай '+bind('Tab')+', чтобы посмотреть назад.</p>':'')+
     '<h2>Эффекты</h2>'+range('grain','Зерно плёнки',0,2.8,.05)+range('precip','Капли и снег на стекле',0,2.5,.05)+range('blur','Смаз в движении',0,1.5,.05)+
     '<h2>Посадка</h2>'+range('height','Высота',-6,7,.5,' см')+range('seat','Вперёд / назад',-5,10,.5,' см')+range('back','Спинка',-6,12,.5,'°')+
     '<h2>Объектив и взгляд</h2>'+range('fov','Поле зрения',50,88,1,'°')+range('pitch','Наклон головы',-3,25,.5,'°')+range('sens','Чувствительность мыши',.25,2.7,.05)+range('motion','Покачивание',0,1.5,.05)+range('shake','Тряска при ударе',0,1.5,.05)+range('bank','Наклон в поворотах',0,10,.5,'°')+toggle('lead','Смотреть в сторону выхода из заноса')+
@@ -121,6 +123,7 @@ export function makeUI({opt,preset,s,car,maps,save,action,world,resize,pause,sou
    for(let [id,key] of [['prev','BracketLeft'],['next','BracketRight'],['pp','KeyK'],['local','KeyL']])$(id).onclick=()=>{action(key,true);refresh()}
   }
   if(tab===5)configure()
+  if(tab===6)pane.innerHTML=garageUI.html(range)
   scroll.scrollTop=top
  }
  function pad(g){
@@ -129,6 +132,7 @@ export function makeUI({opt,preset,s,car,maps,save,action,world,resize,pause,sou
  nav.onclick=e=>{if(e.target.dataset.tab){tab=Number(e.target.dataset.tab);pending=null;scroll.scrollTop=0;refresh()}}
  pane.onclick=e=>{
   const button=e.target.closest('button')
+  if(tab===6&&button&&garageUI.click(button)){refresh();return}
   if(button?.dataset.part){
    const key=button.dataset.part
    opt[key]=Number(button.dataset.number)
@@ -147,7 +151,14 @@ export function makeUI({opt,preset,s,car,maps,save,action,world,resize,pause,sou
   }
   if(e.target.dataset.key){pending=e.target.dataset.key;refresh()}}
  pane.oninput=e=>{
-  let el=e.target,k=el.dataset.k;if(!k)return
+  let el=e.target,k=el.dataset.k
+  if(el.id==='customPaint'){
+   garageUI.paint(el.value);$('paintName').textContent=s.enamel.toUpperCase()
+   pane.querySelectorAll('[data-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===s.enamel)))
+   return
+  }
+  if(k==='coating')garageUI.cover(+el.value)
+  if(!k)return
   if(k==='radioFx'||k==='volume'){
    deck.adjust(k,Number(el.value))
    el.parentNode.querySelector('output').textContent=Math.round(100*opt[k])+'%'
@@ -179,5 +190,5 @@ export function makeUI({opt,preset,s,car,maps,save,action,world,resize,pause,sou
   $('read').innerHTML='<strong>'+Math.round(speed)+' км/ч</strong>　'+(car.gear===0?'N':car.gear<0?'R':car.gear)+'　'+(opt.manual?'МКПП':'Авто')+'　'+surfaces[car.wheels[0].surface]+slip
   $('tip').textContent=car.disabled?bind('KeyM')+'  ремонт':(!car.running?bind('Enter')+'  зажигание　'+bind('KeyW')+'  поехать　':'')+bind('KeyF')+'  фары　'+bind('KeyE')+'  щётки　'+bind('Digit3')+'  камера　'+bind('Digit4')+(s.day?'  ночь　':'  день　')+bind('Digit5')+'  салон　'+bind('KeyO')+'  магнитола　'+bind('Tab')+(s.exterior?'  назад　':'  зеркало　')+bind('Digit0')+'  парковка　'+bind('KeyH')+'  скрыть'
  }
- return {pad,capture,refresh,status,ym,deck,open(page=0){tab=page;pending=null;$('pause').hidden=false;refresh();scroll.scrollTop=s.studio==='scent'?scroll.scrollHeight:0},close(){$('pause').hidden=true;$('pause').classList.remove('studio');pending=null},hud(v){$('hud').hidden=!v}}
+ return {pad,capture,refresh,status,ym,deck,open(page=0){tab=page;pending=null;$('pause').hidden=false;refresh();scroll.scrollTop=s.studio==='scent'?scroll.scrollHeight:0},close(){garageUI.enter(false);$('pause').hidden=true;$('pause').classList.remove('studio');pending=null},hud(v){$('hud').hidden=!v}}
 }

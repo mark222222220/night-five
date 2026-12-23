@@ -12,13 +12,28 @@ export function makeCar(surface, nearby=()=>[], impact=()=>{}) {
     ice:    [.24,.009,.0017,.070],
     slush:  [.435,.057,.0120,.171]
   };
-  const mass=1510, inertia=2450, g=9.81, radius=.317, finalDrive=3.23;
+  const vmax=120/3.6
+  function limitSpeed(){
+    const u=Math.hypot(a.speed,a.lateral)
+    if(u>vmax){const k=vmax/u;a.speed*=k;a.lateral*=k}
+  }
+  let mass=1510, inertia=2450, g=9.81, radius=.317, finalDrive=3.23;
   const ratios=[0,4.23,2.52,1.66,1.22,1.00];
-  const wheelbase=2.76, height=.54;
+  let wheelbase=2.76, height=.54;
   const wheels=[[-.745,1.346],[.745,1.346],[-.748,-1.414],[.748,-1.414]].map(([side,fwd])=>({side,fwd}));
   let holdTurn=0,turnDir=0,rackRate=0,autoDelay=0,gas,brake,hand,shiftTime,reverseTime,impactCooldown,revCut,startFlare,compression,tip;
   let turnLoad=0,slideLoad=0,handMemory=0;
-  const a={wheels,reset,repair,ignite,shift,step};
+  const a={wheels,reset,repair,ignite,shift,step,tune,model:0};
+  function tune(id){
+    a.model=id
+    const row=[[1510,2450,.317,3.23,.745,1.346,1.414],[970,1375,.294,3.91,.68,1.212,1.212],[2050,3670,.334,2.93,.782,1.52,1.52]][id]
+    mass=row[0];inertia=row[1];radius=row[2];finalDrive=row[3];wheelbase=row[5]+row[6]
+    wheels.forEach((w,i)=>{
+      w.side=(i%2?1:-1)*(row[4]+(!id&&i>=2?.003:0))
+      w.fwd=i<2?row[5]:-row[6]
+    })
+    reset(a.x,a.z,a.yaw)
+  }
   function wheelCoords() {
     const c=Math.cos(a.yaw), s=Math.sin(a.yaw);
     for(const w of wheels) {
@@ -32,10 +47,10 @@ export function makeCar(surface, nearby=()=>[], impact=()=>{}) {
   }
   function repair(){
     Object.assign(a,{lateral:0,speed:0,steer:0,yawRate:0,ax:0,az:0,pitch:0,roll:0,heave:0,slip:0,drift:0,
-      damage:0,dent:[0,0,0,0,0,0],leftLight:1,rightLight:1,pull:0,disabled:false,shock:0,shiftTime:0,rumble:0,feedback:0});
+      damage:0,dent:[0,0,0,0,0,0],leftLight:1,rightLight:1,pull:0,disabled:false,shock:0,shiftTime:0,rumble:0,feedback:0,handAngle:0,handRate:0,bankDrag:0,bankLoad:0});
     turnLoad=slideLoad=handMemory=0;
     holdTurn=turnDir=rackRate=autoDelay=gas=brake=hand=shiftTime=reverseTime=impactCooldown=revCut=startFlare=compression=tip=0;
-    for(const w of wheels) Object.assign(w,{load:mass*g/4,travel:0,velocity:0,bed:0,rut:0,spray:0,spin:0,shear:0,slip:0,skid:0,locked:false,damage:0});
+    for(const w of wheels) Object.assign(w,{load:mass*g/4,travel:0,velocity:0,bed:0,rut:0,spray:0,spin:0,phase:0,bank:0,plume:0,shear:0,slip:0,skid:0,locked:false,damage:0});
     wheelCoords();
   }
   function ignite() {
@@ -54,9 +69,10 @@ export function makeCar(surface, nearby=()=>[], impact=()=>{}) {
     const c=Math.cos(a.yaw), s=Math.sin(a.yaw);
     for(const ob of nearby(a.x,a.z)) {
       const dx=ob.x-a.x,dz=ob.z-a.z,r=ob.r+.18;
-      if(dx*dx+dz*dz>(r+2.36)**2) continue;
+      if(dx*dx+dz*dz>(r+2.63)**2) continue;
       const u=c*dx+s*dz,v=s*dx-c*dz;
-      let x=clamp(u,-.70,.70),f=clamp(v,-2.24,2.12);
+      const half=a.model===1?.625:a.model===2?.765:.70
+      let x=clamp(u,-half,half),f=clamp(v,a.model===1?-1.905:a.model===2?-2.49:-2.24,a.model===1?1.83:a.model===2?2.305:2.12);
       let nx=x-u,nf=f-v;
       const dist=Math.sqrt(nx*nx+nf*nf);
       if(dist>=r) continue;
@@ -191,6 +207,12 @@ export function makeCar(surface, nearby=()=>[], impact=()=>{}) {
       }
       a.steer+=clamp((aim-a.steer)*(1-Math.exp(-rate*h)),-h*2.24,h*2.24)
     }
+    // Short, damped steering animation. The tyre angle still responds to
+    // countersteering immediately. Hands remain on their side of the wheel.
+    const handAim=-.962*Math.tanh(a.steer*3.48)
+    const omega=16.8
+    a.handRate+=(omega*omega*(handAim-a.handAngle)-2*omega*a.handRate)*h
+    a.handAngle+=a.handRate*h
     const steer=a.steer+a.pull;
     if(a.starting>0) {
       a.starting=Math.max(0,a.starting-h);
@@ -210,9 +232,12 @@ export function makeCar(surface, nearby=()=>[], impact=()=>{}) {
       Math.max(idle,driveRpm*engage+(1-engage)*freeRpm,idle+gas*940*engage);
     a.rpm=approach(a.rpm,Math.min(6770,targetRpm),a.running?13:6,h);
     if(a.rpm>6480)revCut=.087;
-    const engineTorque=(245-0.0000060*(a.rpm-4220)**2)*(1+sport*(.31+.074*sat(1-v/20)));
+    const engineTorque=(a.model===1?.49:a.model===2?1.64:1)*(245-0.0000060*(a.rpm-4220)**2)*(1+sport*(.31+.074*sat(1-v/20)));
     a.firing=a.running&&!a.disabled&&revCut<=0;
     a.engineLoad=a.firing?gas*(autoShift?sat(1-shiftTime/.184):1):0;
+    // Taper drive close to the governor, even with a manual gearbox.
+    const throttleLimit=.34+.66*sat((vmax-speed)/1.44)
+    a.engineLoad*=throttleLimit
     const power=a.engineLoad*engineTorque*(1-.44*a.damage);
     const coast=(1-gas)*Math.min(31,driveRpm*.009);
     const fade=1-sat((a.rpm-5670)/860)*.45;
@@ -274,6 +299,7 @@ export function makeCar(surface, nearby=()=>[], impact=()=>{}) {
       const noBrake=w.spin*radius+spinForce*h/25;
       w.spin=clamp(noBrake-clamp(noBrake,-brakeForce*h/25,brakeForce*h/25),-70,83)/radius;
       if(w.locked||a.disabled) w.spin=0;
+      w.phase=(w.phase+w.spin*h)%(Math.PI*2)
       const demand=Math.abs(longitudinal/bite)
       const driveSlip=rear?spinning*gas*(1-hand):0
       const available=Math.sqrt(Math.max(.064,1.-(.323+.09*driveSlip)*demand*demand))
@@ -326,6 +352,14 @@ export function makeCar(surface, nearby=()=>[], impact=()=>{}) {
       const yawAssist=inertia*gain*(rate-a.yawRate);
       moment+=blend*.884*(yawAssist-moment);
     }
+    // Resistance to breaking a fresh path acts along the actual travel
+    // direction. Uneven loading of the tyres gently pulls toward the bank.
+    if(speed>.001&&a.bankDrag>0){
+      const drag=mass*Math.min(speed/h,a.bankDrag*(.96+.38*speed)*Math.tanh(speed*1.6))
+      fx-=drag*a.lateral/speed;ff-=drag*a.speed/speed
+      const imbalance=wheels[1].bank+wheels[3].bank-wheels[0].bank-wheels[2].bank
+      moment+=clamp(imbalance*drag*.076,-960,960)*Math.tanh(a.speed)
+    }
     const ax=fx/mass,az=ff/mass;
     a.ax=approach(a.ax,ax,8,h);a.az=approach(a.az,az,8,h);
     compression+=((bump-a.heave)*98-compression*13)*h;a.heave+=compression*h;
@@ -341,11 +375,12 @@ export function makeCar(surface, nearby=()=>[], impact=()=>{}) {
     if(speed<.024&&Math.abs(a.yawRate)<.06&&Math.abs(force)<100) {
       a.lateral=a.speed=a.yawRate=0;for(const w of wheels)w.spin=0;
     }
+    limitSpeed()
     a.yaw+=turn;
     a.x+=h*(Math.cos(a.yaw)*a.lateral+Math.sin(a.yaw)*a.speed);
     a.z+=h*(Math.sin(a.yaw)*a.lateral-Math.cos(a.yaw)*a.speed);
     a.distance+=speed*h;
-    collide();wheelCoords();
+    collide();limitSpeed();wheelCoords();
     a.drift=Math.atan2(a.lateral,Math.max(1.5,Math.abs(a.speed)));
   }
   reset();

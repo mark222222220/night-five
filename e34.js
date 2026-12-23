@@ -1,3 +1,5 @@
+import fleet from './fleet.js'
+import {unzlibSync} from 'three/addons/libs/fflate.module.js'
 import * as T from 'three'
 import {ornaments} from './trim.js'
 import {sunlight} from './sun.js'
@@ -9,8 +11,10 @@ import {maps} from './e34Maps.js'
 
 // Triangles come from the evaluated objects saved in e34.blend. Keep four
 // copies of the rolling assembly on one vertex buffer and one index buffer.
-function read([count,b64]){
- const s=atob(b64),a=Uint8Array.from(s,c=>c.charCodeAt(0)),d=new DataView(a.buffer)
+function read([count,b64],packed=false){
+ const s=atob(b64),bytes=new Uint8Array(s.length)
+ for(let i=0;i<bytes.length;i++)bytes[i]=s.charCodeAt(i)
+ const a=packed?unzlibSync(bytes).slice():bytes,d=new DataView(a.buffer)
  const p=new Float32Array(count*3),n=new Int8Array(count*3),t=new Uint8Array(count*4),uv=new Uint16Array(count*2)
  for(let i=0,o=0;i<count;i++,o+=17){
   for(let j=0;j<3;j++){p[i*3+j]=d.getInt16(o+2*j,true)*.0001;n[i*3+j]=d.getInt8(o+6+j)}
@@ -26,7 +30,7 @@ function read([count,b64]){
  g.setIndex(new T.BufferAttribute(new Uint16Array(a.buffer.slice(count*17)),1))
  return g
 }
-function decals(){
+function decals(number){
  const c=document.createElement('canvas');c.width=1024;c.height=512
  const g=c.getContext('2d')
  g.fillStyle='#eeeedd';g.fillRect(0,0,1024,228)
@@ -38,7 +42,7 @@ function decals(){
   g.save();g.translate(x,y);g.font='bold 100px Arial';g.scale(w/g.measureText(text).width,h/70);g.fillText(text,0,0);g.restore()
  }
  label('К',106,188,86,118)
- for(const [i,t] of [...'525'].entries())label(t,237+i*116,188,111,155)
+ for(const [i,t] of [...number].entries())label(t,237+i*116,188,111,155)
  label('Е',570,188,90,118);label('А',683,188,100,118)
  label('82',893,126,150,102);label('RUS',846,191,96,39)
  for(const [i,t] of ['#fffeef','#194287','#d51d1e'].entries()){g.fillStyle=t;g.fillRect(909,148+i*14,71,14)}
@@ -77,6 +81,7 @@ const vertexShader=`
 const fragmentShader=sunlight+`
  uniform sampler2D salt,probeMap,marks,prisms,badge,airFreshener,headNormal,rimLabel;
  uniform vec4 lamps[12],signals,run;
+ uniform vec3 enamelColor;uniform float powderLevel,roadSnow;
  uniform vec3 beamPower;
  uniform float pane,country,live,aroma;
  uniform samplerCube street;
@@ -139,7 +144,7 @@ const fragmentShader=sunlight+`
   }
   bool lens=(m>=4&&m<=10)||m==18||m==20;
   bool metal=m==2||m==19;
-  bool body=m==1;
+  bool body=m==1||m==28;
   float crystals=0.;
   if(body||glass){
     float wide=1.-smoothstep(.57,.74,abs(local.x));
@@ -158,8 +163,22 @@ const fragmentShader=sunlight+`
     crystals=smoothstep(.715,1.247,accumulation+frost*.638)*(.69+.19*fine.g)*smoothstep(.69,.78,local.y);
     // Disturb only the clear coat. The broader lobe still follows the metal underneath.
     n=normalize(n+(a-.5)*(.006+.182*crystals));
-    if(body)crystals*=.84;
-  } else if(m==14)crystals=.8;
+    // Cohesive wind-scoured powder on the roof, broken crust at the seals.
+    float coatMask=smoothstep(.03,.34,powderLevel);
+    float patches=.49*a.r+.31*b.b+.2*fine.g;
+    float ledges=flatness*smoothstep(.65,.91,local.y);
+    float glaze=smoothstep(.81,1.08,patches+powderLevel*.57+frost*.38);
+    crystals=coatMask*max(crystals*powderLevel,glaze*(glass?.53:ledges)*.95);
+    if(body){
+      float arch=length(vec2(abs(local.z)-1.37,local.y-.32));
+      float crust=1.-smoothstep(.335,.47,arch);
+      float side=1.-smoothstep(.21,.62,local.y);
+      float runnel=texture2D(salt,vec2(local.x*1.52+local.z*1.8,local.y*.38)).r;
+      float packedSnow=smoothstep(.74,1.13,patches+.16*runnel+roadSnow*(.95*crust+.69*side));
+      crystals=max(crystals,packedSnow*smoothstep(.04,.31,roadSnow));
+    }
+    n=normalize(n+(vec3(fine.x,fine.z,fine.y)-.5)*.24*crystals);
+  } else if(m==14)crystals=.86*powderLevel;
   float wet=metal?.91:(glass||body||lens||m==17||m==12)?.86:.128;
   wet*=1.-crystals;
   float grazing=pow(1.-sat(dot(n,V)),3.);
@@ -169,7 +188,7 @@ const fragmentShader=sunlight+`
   float facing=sat(dot(n,V));
   vec3 lights=vec3(.246,.293,.375)*(.86+.24*n.y);
   vec3 spec=vec3(0.),coat=vec3(0.);
-  vec3 flakeTint=vec3(.31,.53,1.);
+  vec3 flakeTint=mix(enamelColor,vec3(1.),.24);
   for(int i=0;i<8;i++){
    vec4 lamp=lamps[i];
    vec3 toLamp=lamp.xyz-p;
@@ -199,13 +218,16 @@ const fragmentShader=sunlight+`
    spec=warmth*vis*(.675*pow(sharp,141.)+.23*pow(sharp,12.));
   }
   float grit=(fine.b-.5)*.084+(a.r-.5)*.032;
-  vec3 paint=base;
+  vec3 paint=body?enamelColor:base;
   if(body)paint*=.64+grit*.74;
   if(m==11)paint=texture2D(marks,vec2(tc.x,.555+tc.y*.444)).rgb;
   if(m==12)paint=texture2D(badge,tc).rgb;
   if(m==23)paint=texture2D(rimLabel,tc).rgb;
   if(m==26)paint=texture2D(airFreshener,tc).rgb;
-  if(m==6||m==10)paint=mix(paint,texture2D(prisms,tc).rgb,.67);
+  if(m==6||m==10){
+   vec3 facets=texture2D(prisms,tc).rgb;
+   paint=mix(paint,m==10?vec3(dot(facets,vec3(.31,.49,.20))):facets,.42);
+  }
   if(m==24)wet=.36;
   if(m==25){
     float radius=length(local.yz);
@@ -233,9 +255,11 @@ const fragmentShader=sunlight+`
   vec3 col=paint*lights*exposed;
   col+=wet*(spec+shine*(.4+1.23*grazing));
   if(body){
-    // Blue metallic base, broad flake response and a sharper dielectric coat.
+    // Metallic base, broad flake response and a sharper dielectric coat.
     float dirty=(1.-smoothstep(.19,.62,local.y))*(.29+.48*b.r+.22*fine.g);
-    vec3 primer=lights*base*(.5+grit*.84)*exposed;
+    vec3 pigmentCoat=mix(enamelColor*.57,enamelColor*enamelColor,.56);
+    if(m==28)pigmentCoat=mix(pigmentCoat,vec3(.14,.145,.16),.52);
+    vec3 primer=lights*pigmentCoat*(.99+grit*.84)*exposed;
     vec3 fleck=spec*flakeTint*(.21+.09*fine.g);
     vec3 clear=shine*(.208+.67*sqrt(fresnel))*mix(vec3(.71,.81,1.),vec3(1.),fresnel)+coat*(.47+fresnel);
     vec3 enamel=primer+fleck+clear;
@@ -319,6 +343,8 @@ const fragmentShader=sunlight+`
     col+=.076*pow(abs(sin(atan(l.x,l.y)*12.)),5.)+.13*smoothstep(.29,.32,radial);
     radiant=vec3(1.,.846,.594)*on*(.81+1.72*hot+.81*core+glassRings)*(1.-.67*peripheral);
     if(beam<.5&&run.x>.2)col*=.29;
+   } else if(m==10&&local.z<0.){
+    radiant=vec3(1.,.876,.674)*beam*(.71+1.39*hot+.083*sin(local.x*177.));
    } else if(m==6||m==7){
     radiant=vec3(1.,.392,.026)*turn*(.98+1.4*hot);
    } else if(m==10&&local.z>0.)radiant=vec3(1.,.873,.665)*run.z*(.81+1.2*hot);
@@ -352,20 +378,25 @@ export function makeE34(scene,worldU){
  root.name='BMW • 525i';root.visible=false;scene.add(root);root.add(suspension)
  let u=worldU
  if(!u)scene.traverse(o=>{if(o.material?.uniforms?.probeMap)u=o.material.uniforms})
+ const plates=[decals("525"),decals("001"),decals("500")]
  const uniforms={
   ...Object.fromEntries(['dayMode','solar','brightness','sunMap','sunProject','lampDepth'].map(k=>[k,u[k]])),
   ...Object.fromEntries(['prisms','badge','airFreshener','headNormal','rimLabel'].map((name,i)=>{
     const tex=new T.TextureLoader().load(maps[i]);tex.anisotropy=4
     return [name,{value:tex}]
   })),
+  enamelColor:{value:new T.Color()},powderLevel:{value:0},roadSnow:{value:0},
   aroma:{value:0},street:{value:null},live:{value:0},facePos:{value:Array.from({length:6},()=>new T.Vector3())},
   salt:u?.salt??{value:null},probeMap:u?.probeMap??{value:null},
   lamps:u?.lamps??{value:Array.from({length:12},()=>new T.Vector4())},
   beamPower:{value:new T.Vector3()},signals:{value:new T.Vector4()},run:{value:new T.Vector4()},
-  drivetrain:{value:new T.Vector4()},marks:{value:decals()},pane:{value:0},country:{value:0},dentL:{value:new T.Vector3()},dentR:{value:new T.Vector3()}
+  drivetrain:{value:new T.Vector4()},marks:{value:plates[0]},pane:{value:0},country:{value:0},dentL:{value:new T.Vector3()},dentR:{value:new T.Vector3()}
  }
- optics(suspension,uniforms)
- const geometry=model.map(read)
+ const glow=new T.Group();suspension.add(glow)
+ optics(glow,uniforms)
+ const geometry=model.map(part=>read(part)),bodies=[],shapes=[geometry]
+ const sizes=[[.745,1.346,1.414,.32,1,1],[.68,1.212,1.212,.294,.904,.878],[.782,1.52,1.52,.334,1.029,1.11]]
+ let loaded=-1
  const wheels=[],brakes=[]
  for(let i=0;i<4;i++){
   const mat=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,defines:i>=2?{WHEEL:1}:{},
@@ -373,7 +404,7 @@ export function makeE34(scene,worldU){
   for(let j=0;j<(i>=2?4:1);j++){
    const m=new T.Mesh(geometry[i],mat);m.layers.enable(2)
    if(i>=2){root.add(m);(i===2?wheels:brakes).push(m);m.scale.x=j%2?1:-1}
-   else suspension.add(m)
+   else {bodies.push(m);suspension.add(m)}
   }
  }
  const shade=new T.Mesh(new T.PlaneGeometry(3.2,6.1),new T.ShaderMaterial({
@@ -394,6 +425,21 @@ export function makeE34(scene,worldU){
  function update(dt,car,s,visible,options){
   root.visible=!!visible
   if(!visible)return
+  const id=s.carView||0
+  const [track,front,rear,radius,width,length]=sizes[id]
+  if(loaded!==id){
+    const assets=shapes[id]??=fleet[id-1].map(part=>read(part,true))
+    bodies.forEach((m,i)=>m.geometry=assets[i])
+    wheels.forEach(m=>m.geometry=assets[2])
+    brakes.forEach(m=>m.visible=id===0)
+    glow.scale.set(width,id===1?.93:1,length)
+    glow.position.z=id===1?-.083:id===2?-.083:0
+    shade.scale.set(width,length,1)
+    uniforms.marks.value=plates[id];loaded=id
+  }
+  uniforms.enamelColor.value.set(s.enamel||'#596373').convertLinearToSRGB()
+  uniforms.powderLevel.value=s.powder??.55
+  uniforms.roadSnow.value=s.roadSnow??.1
   uniforms.aroma.value=options?.fresh||0
   scent(uniforms.aroma.value,s.day)
   root.position.set(car.x,.002,car.z);root.rotation.y=-car.yaw
@@ -401,9 +447,9 @@ export function makeE34(scene,worldU){
   suspension.rotation.set(car.pitch,0,-car.roll,'ZXY')
   for(let i=0;i<wheels.length;i++){
    let wheel=wheels[i],w=car.wheels[i]
-   wheel.position.set(w.side,.320+(w.travel||0)*.43,-w.fwd)
+   wheel.position.set((i%2?1:-1)*(track+(!id&&i>=2?.003:0)),radius+(w.travel||0)*.43,i>=2?rear:-front)
    const steer=i<2?-car.steer:0,camber=(.026+(w.damage||0)*.17)*(i%2?1:-1)
-   wheel.rotation.set((wheel.rotation.x-w.spin*dt)%(Math.PI*2),steer,camber,'YZX')
+   wheel.rotation.set(-(w.phase||0),steer,camber,'YZX')
    brakes[i].position.copy(wheel.position)
    brakes[i].rotation.set(0,steer,camber,'YZX')
   }

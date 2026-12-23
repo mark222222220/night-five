@@ -178,7 +178,7 @@ export async function materials(roads){
  float weightAt(vec2 pos){return 1.-smoothstep(21.,28.,distance(pos,pose.xy));}
  `
  const ground=new T.ShaderMaterial({uniforms:u,defines:{GROUND:1},vertexShader:common+terrainDeform+`
- uniform sampler2D snow_02_Displacement;
+ uniform sampler2D snow_02_Displacement,bankField;
  varying vec3 p; varying float bank;
  void main(){
   p=(instanceMatrix*vec4(position,1.)).xyz;
@@ -197,7 +197,12 @@ export async function materials(roads){
   p.y+=h*(.26+.20*wind+.13*detail+.15*disp)+rim*(.13+.33*wind+.13*detail);
   p.y+=.014*disp+.014*detail-.018*m.b;
   float mass=weightAt(p.xz);
-  if(mass>0.)p.y+=compression(texture2D(packedSnow,p.xz/64.))*mass;
+  if(mass>0.){
+    vec2 channel=texture2D(bankField,p.xz/64.).rg;
+    p.y*=1.-.78*channel.x*mass;
+    p.y+=mass*(.216*channel.y+compression(texture2D(packedSnow,p.xz/64.))*(1.-.42*channel.x));
+    h*=1.-.71*channel.x*mass;
+  }
   bank=h;
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`,fragmentShader:common+rolloff+terrainDeform+`

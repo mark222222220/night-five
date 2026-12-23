@@ -1,3 +1,4 @@
+import {gunzipSync} from 'three/addons/libs/fflate.module.js'
 import * as T from 'three'
 import {wayfinding} from './details.js'
 import {rnd,clamp} from './roads.js'
@@ -6,8 +7,7 @@ import {townReady} from './townShader.js'
 async function loadTownGeometry() {
  const encoded=atob(meshBank),bytes=new Uint8Array(encoded.length)
  for(let i=0;i<bytes.length;i++)bytes[i]=encoded.charCodeAt(i)
- const unpack=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
- const raw=await new Response(unpack).arrayBuffer()
+ const raw=gunzipSync(bytes).slice().buffer
  const entries={},decoder=new TextDecoder()
  let offset=0
  while(offset<raw.byteLength){
@@ -25,6 +25,8 @@ async function loadTownGeometry() {
   geo.setAttribute('normal',new T.BufferAttribute(normals,3,true))
   geo.setIndex(new T.BufferAttribute(indices,1));geo.computeBoundingSphere();geo.computeBoundingBox()
   geo.name=name;entries[name]=geo
+  if(name.endsWith('Far'))entries[name.slice(0,-3)]??=geo
+  if(name.startsWith('FlatFar'))entries[name.replace('Far','')]??=geo
  }
  return entries
 }

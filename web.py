@@ -1,15 +1,44 @@
-"""Generate the GitHub Pages build. Large modules are shared with the offline build."""
-import json, subprocess, re
+"""Generate a standalone engine and a versioned Pages asset manifest."""
+import hashlib, json, subprocess, tempfile, shutil
 from pathlib import Path
-files=sorted(p.name for p in Path('.').glob('*.js') if p.stat().st_size>500000 and p.name not in {'pack.js','drive.js'})
-subprocess.run(['esbuild','main.js','--define:QA=false','--minify','--bundle','--format=esm',
-                '--legal-comments=inline','--outfile=drive.js']+['--external:./'+f for f in files],check=True)
-app=Path('drive.js')
-assert app.stat().st_size<2000000
-with app.open('a') as f:
+import sys
+if '--mips' in sys.argv or not Path('packs').exists():
+ for part in Path('packs').glob('*.bin'):part.unlink()
+ subprocess.run(['node','compact.mjs'],check=True)
+sources={
+ 'scan':'scan','birch':'bark','scans3':'skins rooms','frond':'branch','townTextures':'images',
+ 'townLabels':'default:labels plates','reflections':'default:reflections','townMesh':'default:town',
+ 'winterdata':'parts payload','cabin-data':'default:cabin','hands-data':'default:hands',
+ 'recordings':'samples','e34Maps':'maps','e34Mesh':'model','fresh-data':'default:designs','fleet':'default:fleet'
+}
+if not Path('fleet.js').exists():sources.pop('fleet')
+with tempfile.TemporaryDirectory(dir='.') as tmp:
+ stage=Path(tmp)
+ for p in Path('.').glob('*.js'):
+  if p.stem in ('pack','drive'):continue
+  if p.stem in sources:
+   text=''
+   for k in sources[p.stem].split():
+    if ':' in k:text+='export default globalThis.__data.'+k.split(':')[1]+';'
+    else:text+='export const '+k+'=globalThis.__data.'+k+';'
+   (stage/p.name).write_text(text)
+  else:shutil.copy(p,stage/p.name)
+ subprocess.run(['esbuild',str(stage/'main.js'),'--define:QA=false','--minify','--bundle','--format=esm',
+                '--legal-comments=inline','--outfile=drive.js'],check=True)
+ loader=subprocess.check_output(['esbuild','loader.mjs','--bundle','--minify','--format=esm'],text=True)
+with Path('drive.js').open('a') as f:
  f.write('\n/*\n'+Path('THREE-LICENSE.txt').read_text()+'\n'+Path('FFLATE-LICENSE.txt').read_text()+'\n*/\n')
+def entry(name):
+ p=Path(name)
+ return [str(p),p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest()[:14]]
+shared=[entry(n+'.js') for n in ('e34Mesh','fresh-data','fleet') if n in sources]+[entry('drive.js')]
+full=[entry(k+'.js') for k in sources if k not in ('scan','birch','scans3','e34Mesh','fresh-data','fleet')]
+small=[entry(p) for p in sorted(Path('packs').glob('*.bin'))]
+mip=[row for row in small if 'surfaces' in row[0]]
+high=[entry(p) for p in [*sorted(Path('.').glob('scan-*.js')),*sorted(Path('.').glob('skins-*.js')),Path('birch.js')]]
+manifest=dict(common=shared,desktop=full+mip,mobile=small,hd=high,
+ names={k+'.js':v.split(':')[-1].split()[0] for k,v in sources.items() if ':' in v})
 html=Path('page.html').read_text()
-manifest=[['./'+p,Path(p).stat().st_size] for p in files]
 style="""<link rel="icon" href="lights.svg" type="image/svg+xml">
 <style>
 #boot{background:linear-gradient(180deg,#07101b91,#06090df2),url(./winter.jpg) center/cover;padding:24px;z-index:6}
@@ -20,33 +49,9 @@ style="""<link rel="icon" href="lights.svg" type="image/svg+xml">
 #boot b{font:500 14px Menlo,monospace;letter-spacing:.03em;color:#ffe1c1;text-shadow:none;margin:0 auto 28px}
 #boot button{margin:0 auto 16px}
 </style>"""
-html=html.replace('</head>',style+'</head>').replace('<b>12:17</b><small></small>','''<div class="edition">BMW E34　/　3.6</div><div class="intro">Ночная пятёрка</div><small></small><b role="status">Загрузка · 0%</b><button hidden id="retry">Повторить загрузку</button>''')
-script="""<script type="module">
-const queue=MANIFEST, total=queue.reduce((sum,p)=>sum+p[1],0);
-const screen=document.querySelector('#boot'), status=screen.querySelector('b');
-let loaded=0, failed=false;
-async function load(){
- while(!failed && queue.length){
-  const [url,size]=queue.shift();
-  await import(url);
-  if(failed)return;
-  loaded+=size;
-  const percent=Math.round(100*loaded/total);
-  screen.style.setProperty('--complete',percent+'%');
-  status.textContent=loaded===total?'Подготовка города…':'Загрузка · '+percent+'%';
- }
-}
-try {
- await Promise.all(Array.from({length:5},load));
- await import('./drive.js');
-} catch(error){
- failed=true;
- status.textContent='Не удалось загрузить игру. Проверь соединение и обнови страницу.';
- const button=screen.querySelector('#retry');
- button.hidden=false;
- button.onclick=()=>location.reload();
- console.error(error);
-}
-</script>""".replace('MANIFEST',json.dumps(manifest))
+html=html.replace('</head>',style+'</head>').replace('<b>12:17</b><small></small>','''<div class="edition">ЗИМНИЙ СЕЗОН　/　4.0</div><div class="intro">Ночная пятёрка</div><small></small><b role="status">Загрузка · 0%</b><button hidden id="retry">Повторить загрузку</button>''')
+script='<script type="module">'+loader.replace("GAME_FILES",json.dumps(manifest))+'</script>'
+assert 'GAME_FILES' in loader
+html=html.replace('</head>','<style>#boot b{max-width:90vw;line-height:1.55}#boot #retry{padding:10px 24px}#boot [data-compact]{font-size:13px}</style></head>')
 Path('index.html').write_text(html.replace('<script>/*APP*/</script>',script))
-print(len(files),'game modules,',sum(n for _,n in manifest),'bytes')
+for mode in ['desktop','mobile']:print(mode,sum(row[1] for row in shared+manifest[mode]))

@@ -146,7 +146,7 @@ async function loadMaterials(mirrors,exposure){
   if(key==='wood'){
    prop.map=coatings.wood;prop.normalMap=coatings.veins;
    prop.color=new T.Color(.108,.047,.022);prop.normalScale=new T.Vector2(.64,.64);
-   prop.roughness=.263;prop.envMapIntensity=.49;
+   prop.roughness=.254;prop.envMapIntensity=.58;prop.roughnessMap=coatings.rough;
   }
   if(key==='green'||key==='firEdge'||key==='firInk'){
    prop.normalMap=coatings.weave;prop.normalScale=new T.Vector2(1.79,1.79);
@@ -252,6 +252,26 @@ export async function makeCabin(scene,mirrors){
  const series=(key,n)=>Array.from({length:n},(_,i)=>nodes[key+i]);
  const warn=series('warn',4),win=series('win',4),stalks=series('stalks',2),rockers=series('rockers',2),fans=series('fans',3),littleKeys=series('littleKeys',6);
  const radius=.172;
+ const logo=tex(256,256),emblem=new T.Mesh(new T.CircleGeometry(.0218,48),new T.MeshBasicMaterial({map:logo}))
+ emblem.position.set(0,-.005,.0355);wheel.add(emblem)
+ let brand=-1
+ function badge(id){
+  if(brand===id)return
+  brand=id;emblem.visible=!!id
+  const g=logo.image.getContext('2d')
+  g.fillStyle='#14171a';g.fillRect(0,0,256,256)
+  g.strokeStyle='#cdd4db';g.lineWidth=8
+  if(id===2){
+   g.beginPath();g.arc(128,128,105,0,Math.PI*2);g.stroke()
+   for(let j=0;j<3;j++){
+    const a=2*Math.PI*j/3;g.beginPath();g.moveTo(128,128);g.lineTo(128+104*Math.sin(a),128-104*Math.cos(a));g.stroke()
+   }
+  }else if(id===1){
+   g.fillStyle='#741709';g.fillRect(59,38,138,180);g.strokeRect(59,38,138,180)
+   g.beginPath();g.moveTo(164,69);g.lineTo(96,105);g.lineTo(164,158);g.lineTo(79,180);g.stroke()
+  }
+  logo.needsUpdate=true
+ }
  const arms=await makeHands(rack,exposure,await upholstery());
  const customize=dresser(materials,arms.materials,branch)
  const light=new T.HemisphereLight(0xbcd6ff,0x583d2b,.5),
@@ -274,6 +294,7 @@ export async function makeCabin(scene,mirrors){
  const dest=V(),origin=V(),wt=V(),up=V(0,0,1),q=new T.Quaternion(),sq=new T.Quaternion(),rot=new T.Euler();
  const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
  function update(dt,car,s,options){
+  badge(car.model||0)
   customize(s,options)
   const time=s.time,lit=!!(car.running||car.starting),power=lit||s.light;
   dt=min(.066,max(0,dt));
@@ -384,11 +405,11 @@ export async function makeCabin(scene,mirrors){
    sx=min(.9,max(-.9,sx+h*dx));sy=min(.79,max(-.65,sy+h*dy));
   }
   branch.rotation.set(s.studio?0:sy,s.studio?-.345:-.295+sin(time*1.43)*.052+sx*.43,s.studio?0:sx,'ZXY');
-  // Elastic rack vibration and two-handed feeding of the rim
-  rack.position.y=-.288+(car.starting?.0016:car.running?.00041:0)*sin(time*82.4);
-  const phi=-car.steer*16.3;
-  const delta=phi-wheel.rotation.z;wheel.rotation.z=phi;
-  steerV+=(abs(delta)/max(.001,dt)-steerV)*min(1,dt*9);
+  // Use the same fixed-step trajectory for both gloves and the rim.
+  rack.position.y=-.288+(car.starting?.00042:car.running?.00008:0)*sin(time*82.4);
+  const phi=car.handAngle||0
+  wheel.rotation.z=phi
+  steerV=abs(car.handRate||0)
   if(car.gear!==lastGear){shiftT=.57;lastGear=car.gear}
   shiftT=max(0,shiftT-dt);
   const shifting=smooth(min(shiftT/.21,(.57-shiftT)/.18)),radio=smooth(min((s.radioTouch||0)/.22,(.6-(s.radioTouch||0))/.22));
@@ -399,15 +420,12 @@ export async function makeCabin(scene,mirrors){
   for(let k=0;k<2;k++){
    const a=arms[k],{hand,sleeve,d}=a;
    const anchor=d*(k?.438:.452);
-   let trial=a.theta+delta;
-   const lo=d===1?-.51:-.62,hi=d===1?.65:.53;
-   if((trial<lo||trial>hi)&&!a.grip){
-    a.grip=.27;a.offset=a.theta;
-   }
-   if(a.grip){
-    a.grip=max(0,a.grip-dt);a.theta=a.offset*(1-smooth(1-a.grip/.27));
-   }else a.theta=trial*(1-min(1,dt*(steerV<.22?2.76:.51)));
-   const th=anchor+a.theta,release=sin(PI*a.grip/.27);
+   // The advancing hand travels farther. Let the returning glove slide
+   // along the back of the rim, without snapping it to a new grip.
+   const effort=d*phi
+   const slide=smooth((effort-.23)/.69)
+   const travel=phi*(1.-.36*slide)
+   const th=anchor+travel,release=slide*(.092+.125*min(1,steerV*.18))
    hand.position.set(d*(radius+.021*release)*cos(th),d*(radius+.021*release)*sin(th),release*.022);
    hand.rotation.set(0,0,th);
    if(k&&(shifting||radio)){

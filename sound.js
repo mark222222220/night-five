@@ -450,19 +450,22 @@ export function makeSound(s,levels={}) {
     const load=(car.engineLoad??gas)*(1-.59*clamp(car.clutch||0)),rev=arcing(rpm,1150,4950)
     const swell=running?(.82+.035*sin(5.7*t)+.011*sin(71*t))*(1-damage*.23):0
     const idle=1-arcing(rpm,816,1188),low=1-arcing(rpm,1170,1610),mid=1-arcing(rpm,1500,2760),high=1-arcing(rpm,2720,4210)
-    const pitch=rpm*(1+.0027*sin(t*7.2)+.0012*sin(t*28.7)+damage*.008*sin(70*t))
+    // Distinct firing order and intake colour over the same field recordings.
+    const four=car.model===1,eight=car.model===2
+    const orderRatio=four?2/3:eight?4/3:1
+    const pitch=rpm*orderRatio*(1+.0027*sin(t*7.2)+.0012*sin(t*28.7)+damage*.008*sin(70*t))
     const order=(name,k,multiple=1)=>{
       const voice=loops[name];glide(voice.g,k*swell,.039)
       glide(voice.p,pitch*multiple/rpmBase[name],.031)
     }
     order('idle',.48*idle)
-    order('idleTail',.55*idle,2)
+    order('idleTail',(four?.37:eight?.69:.55)*idle,eight?1:2)
     order('low',(.51+.21*load)*(1-idle)*low)
     order('pull',.69*load*(1-low)*mid)
     order('cruise',.47*(1-.89*load)*(1-low)*mid)
     order('manifold',(.158+.39*load)*(1-mid)*high)
-    order('head',(.315+.22*load)*(1-high),.5)
-    order('exhaust',(.367+.73*load)*(1-mid)*(.66+.34*high))
+    order('head',(.315+.22*load)*(1-high),four?1:.5)
+    order('exhaust',(.367+.73*load)*(1-mid)*(.66+.34*high)*(eight?1.26:four?.72:1),eight?.5:1)
     order('runoff',(.41+.16*rev)*(1-load)*(1-mid),.5)
     set(loops.throat,swell*(.032+.276*rev+.08*load)*(.18+load),.566+.0037*Math.sqrt(rpm)+rpm*.00010,0,.062)
     set(loops.intake,swell*load*(.13+.26*rev),.67+rpm*.000131,0,.052)
@@ -489,9 +492,9 @@ export function makeSound(s,levels={}) {
       const w=car.wheels?.[2+j],side=j?'R':'L'
       const contact=w&&w.surface!=='wet'&&w.surface!=='ice'?1:0
       const slip=clamp((w?.slip??drift)*.77+Math.abs(car.drift||0)*1.47)
-      const looseSnow=clamp(w?.spray??.65)
+      const bank=clamp((w?.plume||0)+(car.wheels?.[j]?.plume||0)*.6),looseSnow=clamp((w?.spray??.65)+bank*.55)
       const pressure=clamp((w?.load??3720)/3750,.52,1.42)
-      const scatter=moving*contact*(.22+.78*looseSnow)*pressure*(.22+.78*slip)
+      const scatter=moving*bank*.65+moving*contact*(.22+.78*looseSnow)*pressure*(.22+.78*slip)
       const tone=(j?1.047:.957)+.082*pressure
       const bias=j?1:1+.37*o
       set(loops['spray'+side],.37*scatter*bias,(.77+.4*v+.16*slip)*tone,0,.075)

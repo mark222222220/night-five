@@ -37,6 +37,12 @@ export const townShade=`
    vec3 sub=texture2D(townRock,tc).rgb/vec3(.356,.316,.271);
    vec3 bump=texture2D(townBump,tc).rgb-.5;
    float leak=texture2D(salt,vec2((p.x+p.z)*.068,p.y*.006)).r;
+   // Meltwater streaks below seams, granular salt where the wall meets the street.
+   vec2 vertical=vec2(p.x+p.z,p.y);
+   float trail=texture2D(salt,vertical*vec2(.31,.027)).g;
+   float stain=smoothstep(.51,.81,trail*.71+leak*.29);
+   float brine=(1.-smoothstep(.06,.68,p.y+.29*leak))*(.15+.48*sub.b);
+   base=mix(base*(1.-.19*stain),vec3(.525,.542,.558),.43*brine);
    base*=clamp(mix(vec3(dot(sub,vec3(.26,.58,.16))),sub,.27),.48,1.58)*(.88+.23*leak+.41*bump.y-.12*bump.x);
  } else if(kind>4.5&&kind<5.5){
    float rust=texture2D(townRock,tc).g;
@@ -57,7 +63,8 @@ export const townShade=`
    emissive=lit*room*clarity*gain*1.55;
    emissive+=mix(vec3(.032,.045,.063),vec3(.165,.103,.051),lit)*clarity;
    base=mix(col*(.44+.54*room.g),vec3(.052,.073,.095),lit);
-   base+=vec3(.39,.424,.41)*sill;
+   float rime=pow(1.-seal,2.)*smoothstep(.31,.78,dirt+.14*room.g);
+   base+=vec3(.39,.424,.41)*sill+vec3(.155,.184,.21)*rime;
    emissive+=room*vec3(.026,.036,.052)*(1.-lit);
  } else if(kind>13.5&&kind<14.5){
    base*=texture2D(plateMap,tc).rgb;

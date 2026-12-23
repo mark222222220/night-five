@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><head>
 <meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Ночная пятёрка · E34 · 3.6</title>
+<title>Ночная пятёрка · Зимний сезон · 4.0</title>
 <style>
 :root{color-scheme:dark;--ink:#f1ede3;--sub:#adb3b6;--orange:#ff9a52;--fine:#ffffff1b;--bg:#101315}
 *{box-sizing:border-box}body{margin:0;background:#050607;overflow:hidden;color:var(--ink);font:15px "Avenir Next",Arial,sans-serif;user-select:none}#game{display:block;width:100vw;height:100dvh;cursor:grab;touch-action:none}
@@ -142,7 +142,63 @@ footer{border-top:1px solid var(--fine);padding-top:14px}footer button:first-chi
 @media(max-width:890px){#pause.studio{padding:14px}#pause.studio nav button{font-size:12px}#pause.studio h1{font-size:24px}#pause.studio footer button{font-size:13px}}
 @media(max-width:710px){#pause.studio{inset:auto 0 0;width:100%;height:50dvh;padding:7px 15px 9px;border-top:1px solid #ffffff25}#pause.studio header{display:none}#pause.studio .inspect{padding:6px 0}#pause.studio footer{padding-top:7px}#pause.studio nav button{padding:4px 0}#pause.studio .choice{padding:7px 0}}
 @media(max-width:395px){#pause nav button{font-size:11.5px}}
-</style><style>#game{outline:none}#boot{position:fixed;inset:0;display:grid;place-content:center;background:radial-gradient(ellipse at 44% 46%,#14191e,#040506 65%);text-align:center;color:#c8c5bf;font-size:14px;line-height:1.7;letter-spacing:.03em}#boot b{font:600 34px Menlo,monospace;color:#ffa761;text-shadow:0 0 14px #ff572e4a}#boot small{margin:18px auto;width:132px;overflow:hidden;height:1px;background:#3f3630}#boot small:before{content:"";display:block;width:62px;height:100%;background:#ffab64;animation:start 1.6s infinite ease-in-out}@keyframes start{0%{transform:translateX(-120%)}100%{transform:translateX(250%)}}</style><link rel="icon" href="lights.svg" type="image/svg+xml">
+</style><style>#game{outline:none}#boot{position:fixed;inset:0;display:grid;place-content:center;background:radial-gradient(ellipse at 44% 46%,#14191e,#040506 65%);text-align:center;color:#c8c5bf;font-size:14px;line-height:1.7;letter-spacing:.03em}#boot b{font:600 34px Menlo,monospace;color:#ffa761;text-shadow:0 0 14px #ff572e4a}#boot small{margin:18px auto;width:132px;overflow:hidden;height:1px;background:#3f3630}#boot small:before{content:"";display:block;width:62px;height:100%;background:#ffab64;animation:start 1.6s infinite ease-in-out}@keyframes start{0%{transform:translateX(-120%)}100%{transform:translateX(250%)}}#pause.garage .bodyShots{grid-template-columns:repeat(3,1fr)}
+body:has(#pause:not([hidden])) #hud{display:none}
+#pause nav{gap:4px;justify-content:space-between}
+#pause nav button{font-size:clamp(10px,2.7vw,12px);white-space:nowrap;letter-spacing:-.02em}
+#pause.garage{background:linear-gradient(135deg,#10202af7,#080e14fa);--orange:#72ffe1}
+.wallet,.modelList button,.club{display:flex;align-items:center;justify-content:space-between}
+.wallet{font-size:23px;margin-bottom:12px}
+.wallet span,.modelList em{font:bold 17px Menlo,monospace;color:#ffc17b}
+.modelList{display:grid;gap:6px}
+.modelList button{text-align:left;gap:12px;min-height:44px;background:#a9c5ed09;border:1px solid #97c2dd24}
+.modelList button[aria-pressed=true]{background:linear-gradient(95deg,#13423f,#102026);border-color:#6bfddc99}
+.modelList i{height:22px;width:10px;transform:skew(-12deg);box-shadow:0 0 0 1px #fff3;border-radius:1px}
+.modelList strong{flex:1;font-size:14px}
+.modelList em{font-size:12px}
+.equip,.club button{color:#081319;background:#72ffe1;font-weight:700;font-size:13px;border:0}
+.garage button:disabled{background:#ffffff0a;color:#aec1cd;cursor:default}
+.club{display:grid;grid-template-columns:1fr auto;gap:4px 7px;font-size:14px;padding:12px;background:linear-gradient(120deg,#ff992819,#ffb77407);border:1px solid #ffa24540;border-radius:5px;margin:6px auto}
+.club span{color:#ffcb98;font-size:13px}
+.club button{grid-row:1/3;grid-column:2;background:#ffb368}
+.garage .inspect{margin-top:12px}
+.lacquers{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0}
+.lacquers button{height:30px;background:linear-gradient(165deg,#fff5,#fff0 49%,#0003 55%,#0000),var(--enamel)}
+.lacquers button[aria-pressed=true]{outline:2px solid white;outline-offset:2px}
+#customPaint{width:64px;cursor:pointer}
+.wheelScore,.wheelScore i,.wheelScore b,.wheelScore:after{position:absolute;top:0;left:0;display:block}
+.wheelScore{width:1px;height:1px}.wheelScore:after{content:'';margin:-3px;border:1px solid #fff;background:#5cebc9;width:5px;height:5px;border-radius:50%;box-shadow:0 1px 5px #071019}
+.wheelScore i{height:1px;background:#dcfff8;box-shadow:0 1px 1px #001b2399;transform-origin:left center}
+.wheelScore b{padding:3px 8px 3px 6px;border-left:3px solid #72ffe1;background:#091620e8;box-shadow:1px 2px 6px #0005;color:white;font:italic 900 16px "Helvetica Neue",Arial;white-space:nowrap}
+#touch{display:none;pointer-events:none;position:fixed;inset:0;touch-action:none;-webkit-touch-callout:none}
+@media(pointer:coarse){
+ #touch{display:block}
+ #touch div{display:flex;gap:7px;position:absolute;bottom:max(13px,env(safe-area-inset-bottom))}
+ #touch button{color:#fff;font-size:13px;font-weight:700;background:#05121bcc;backdrop-filter:blur(8px);padding:0 11px;min-width:52px;height:61px;border:1px solid #ffffff47;border-radius:12px;touch-action:none;pointer-events:auto;-webkit-user-select:none}
+ #touch button.pressed{background:#72ffe1;color:#04111a}
+ #touch .tools{top:10px;bottom:auto;left:50%;transform:translateX(-50%);white-space:nowrap}
+ #touch .tools button{min-width:39px;height:37px}
+ #touch .steer{left:max(12px,env(safe-area-inset-left))}
+ #touch .steer button{font:400 43px/40px Arial;min-width:60px}
+ #touch .pedals{right:max(12px,env(safe-area-inset-right))}
+ #touch button[data-drive=KeyW]{color:#8effdf;border-color:#70e9c6a6;min-width:66px}
+ #touch button[data-drive=KeyS]{color:#ffc99a}
+ #telemetry canvas{bottom:76px!important}
+ #telemetry canvas:first-child{width:125px!important}
+ #telemetry.interior canvas:first-child{right:-39px!important}
+ #telemetry.interior canvas:nth-child(2){left:8px!important}
+ #telemetry canvas:nth-child(2){width:165px!important}
+ #game,button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none}
+ #keysHelp{font-size:12px}
+}
+@media(pointer:coarse) and (max-width:400px){
+ #touch button{min-width:40px;padding:0 7px;font-size:12px}
+ #touch .steer button,#touch button[data-drive=KeyW]{min-width:46px}
+ #touch div{gap:4px}
+}
+@media(max-height:500px) and (min-width:711px){#pause.studio{width:43vw;padding:8px 12px}#pause.studio header{display:none}#pause.studio footer{padding-top:7px}#pause.studio nav button{padding:4px 0;font-size:10px}}
+@media(max-width:355px){#pause nav button{font-size:9px}#pause nav{gap:2px}}
+</style><link rel="icon" href="lights.svg" type="image/svg+xml">
 <style>
 #boot{background:linear-gradient(180deg,#07101b91,#06090df2),url(./winter.jpg) center/cover;padding:24px;z-index:6}
 #boot .intro{color:#fff;font-size:clamp(28px,5vw,58px);letter-spacing:-.04em;font-weight:750;line-height:1.04}
@@ -151,12 +207,12 @@ footer{border-top:1px solid var(--fine);padding-top:14px}footer button:first-chi
 #boot small:before{animation:none;width:var(--complete,0%);transition:width .22s}
 #boot b{font:500 14px Menlo,monospace;letter-spacing:.03em;color:#ffe1c1;text-shadow:none;margin:0 auto 28px}
 #boot button{margin:0 auto 16px}
-</style></head><body>
+</style><style>#boot b{max-width:90vw;line-height:1.55}#boot #retry{padding:10px 24px}#boot [data-compact]{font-size:13px}</style></head><body>
 <canvas id="game" title="" aria-label="Ночная пятёрка. Enter — зажигание, F — свет, W — газ, Esc — управление"></canvas>
 <div id="hud" hidden><div id="read"></div><div id="tip"></div><button id="settings">Пауза · Esc</button></div>
 <section id="deck" hidden aria-label="Магнитола"></section>
 <div id="dHint" hidden></div><div id="dNote" role="status" hidden></div>
-<div id="boot"><div class="edition">BMW E34　/　3.6</div><div class="intro">Ночная пятёрка</div><small></small><b role="status">Загрузка · 0%</b><button hidden id="retry">Повторить загрузку</button>W или ↑ · поехать　 3 · камера　 4 · день / ночь　 5 · салон　 O · магнитола　 Y · музыка</div><aside id="pause" hidden aria-label="Пауза">
+<div id="boot"><div class="edition">ЗИМНИЙ СЕЗОН　/　4.0</div><div class="intro">Ночная пятёрка</div><small></small><b role="status">Загрузка · 0%</b><button hidden id="retry">Повторить загрузку</button><span id="keysHelp">W или ↑ · поехать　 3 · камера　 4 · день / ночь　 5 · салон　 O · магнитола　 6 · гараж　 Y · музыка</span></div><aside id="pause" hidden aria-label="Пауза">
 <header><h1>Ночная пятёрка</h1><time></time></header>
 <nav></nav>
 <div id="scroller">
@@ -176,30 +232,15 @@ footer{border-top:1px solid var(--fine);padding-top:14px}footer button:first-chi
 </aside>
 <input id="songs" type="file" multiple accept="audio/*" hidden>
 <div id="fail" hidden>Для игры нужен WebGL 2. Открой файл в Chrome или Safari с графическим ускорением.</div>
-<script type="module">
-const queue=[["./birch.js", 9479380], ["./cabin-data.js", 4265870], ["./e34Maps.js", 1137807], ["./e34Mesh.js", 1542913], ["./fresh-data.js", 658179], ["./frond.js", 1413280], ["./hands-data.js", 2211453], ["./recordings.js", 4899433], ["./reflections.js", 2458449], ["./scan-0.js", 7957672], ["./scan-1.js", 8226904], ["./scan-2.js", 7301315], ["./scan-3.js", 3229535], ["./scan-4.js", 6723439], ["./scan-5.js", 2588336], ["./scans3.js", 3631654], ["./skins-0.js", 8850176], ["./skins-1.js", 5488459], ["./skins-2.js", 7477404], ["./skins-3.js", 2346171], ["./townLabels.js", 1718524], ["./townMesh.js", 10796078], ["./townTextures.js", 2619403], ["./winterdata.js", 7261177]], total=queue.reduce((sum,p)=>sum+p[1],0);
-const screen=document.querySelector('#boot'), status=screen.querySelector('b');
-let loaded=0, failed=false;
-async function load(){
- while(!failed && queue.length){
-  const [url,size]=queue.shift();
-  await import(url);
-  if(failed)return;
-  loaded+=size;
-  const percent=Math.round(100*loaded/total);
-  screen.style.setProperty('--complete',percent+'%');
-  status.textContent=loaded===total?'Подготовка города…':'Загрузка · '+percent+'%';
- }
-}
-try {
- await Promise.all(Array.from({length:5},load));
- await import('./drive.js');
-} catch(error){
- failed=true;
- status.textContent='Не удалось загрузить игру. Проверь соединение и обнови страницу.';
- const button=screen.querySelector('#retry');
- button.hidden=false;
- button.onclick=()=>location.reload();
- console.error(error);
-}
+<script type="module">var v=Uint8Array,S=Uint16Array,Et=Int32Array,gt=new v([0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0,0,0,0]),yt=new v([0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,0,0]),Bt=new v([16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]),wt=function(t,r){for(var n=new S(31),e=0;e<31;++e)n[e]=r+=1<<t[e-1];for(var i=new Et(n[30]),e=1;e<30;++e)for(var f=n[e];f<n[e+1];++f)i[f]=f-n[e]<<5|e;return{b:n,r:i}},mt=wt(gt,2),xt=mt.b,Ot=mt.r;xt[28]=258,Ot[258]=28;var zt=wt(yt,0),Zt=zt.b,Yt=zt.r,X=new S(32768);for(o=0;o<32768;++o)z=(o&43690)>>1|(o&21845)<<1,z=(z&52428)>>2|(z&13107)<<2,z=(z&61680)>>4|(z&3855)<<4,X[o]=((z&65280)>>8|(z&255)<<8)>>1;var z,o,E=(function(t,r,n){for(var e=t.length,i=0,f=new S(r);i<e;++i)t[i]&&++f[t[i]-1];var u=new S(r);for(i=1;i<r;++i)u[i]=u[i-1]+f[i-1]<<1;var h;if(n){h=new S(1<<r);var l=15-r;for(i=0;i<e;++i)if(t[i])for(var p=i<<4|t[i],w=r-t[i],a=u[t[i]-1]++<<w,s=a|(1<<w)-1;a<=s;++a)h[X[a]>>l]=p}else for(h=new S(e),i=0;i<e;++i)t[i]&&(h[i]=X[u[t[i]-1]++]>>15-t[i]);return h}),B=new v(288);for(o=0;o<144;++o)B[o]=8;var o;for(o=144;o<256;++o)B[o]=9;var o;for(o=256;o<280;++o)B[o]=7;var o;for(o=280;o<288;++o)B[o]=8;var o,dt=new v(32);for(o=0;o<32;++o)dt[o]=5;var o;var Lt=E(B,9,1);var Gt=E(dt,5,1),Q=function(t){for(var r=t[0],n=1;n<t.length;++n)t[n]>r&&(r=t[n]);return r},g=function(t,r,n){var e=r/8|0;return(t[e]|t[e+1]<<8)>>(r&7)&n},V=function(t,r){var n=r/8|0;return(t[n]|t[n+1]<<8|t[n+2]<<16)>>(r&7)},Pt=function(t){return(t+7)/8|0},bt=function(t,r,n){return(r==null||r<0)&&(r=0),(n==null||n>t.length)&&(n=t.length),new v(t.subarray(r,n))};var qt=["unexpected EOF","invalid block type","invalid length/literal","invalid distance","stream finished","no stream handler",,"no callback","invalid UTF-8 data","extra field too long","date not in range 1980-2099","filename too long","stream finishing","invalid zip data"],y=function(t,r,n){var e=new Error(r||qt[t]);if(e.code=t,Error.captureStackTrace&&Error.captureStackTrace(e,y),!n)throw e;return e},jt=function(t,r,n,e){var i=t.length,f=e?e.length:0;if(!i||r.f&&!r.l)return n||new v(0);var u=!n,h=u||r.i!=2,l=r.i;u&&(n=new v(i*3));var p=function(vt){var ct=n.length;if(vt>ct){var pt=new v(Math.max(ct*2,vt));pt.set(n),n=pt}},w=r.f||0,a=r.p||0,s=r.b||0,m=r.l,G=r.d,F=r.m,C=r.n,k=i*8;do{if(!m){w=g(t,a,1);var R=g(t,a+1,3);if(a+=3,R)if(R==1)m=Lt,G=Gt,F=9,C=5;else if(R==2){var $=g(t,a,31)+257,it=g(t,a+10,15)+4,at=$+g(t,a+5,31)+1;a+=14;for(var D=new v(at),N=new v(19),c=0;c<it;++c)N[Bt[c]]=g(t,a+c*3,7);a+=it*3;for(var ot=Q(N),Ut=(1<<ot)-1,Ft=E(N,ot,1),c=0;c<at;){var st=Ft[g(t,a,Ut)];a+=st&15;var x=st>>4;if(x<16)D[c++]=x;else{var M=0,P=0;for(x==16?(P=3+g(t,a,3),a+=2,M=D[c-1]):x==17?(P=3+g(t,a,7),a+=3):x==18&&(P=11+g(t,a,127),a+=7);P--;)D[c++]=M}}var ft=D.subarray(0,$),d=D.subarray($);F=Q(ft),C=Q(d),m=E(ft,F,1),G=E(d,C,1)}else y(1);else{var x=Pt(a)+4,H=t[x-4]|t[x-3]<<8,W=x+H;if(W>i){l&&y(0);break}h&&p(s+H),n.set(t.subarray(x,W),s),r.b=s+=H,r.p=a=W*8,r.f=w;continue}if(a>k){l&&y(0);break}}h&&p(s+131072);for(var Ct=(1<<F)-1,Dt=(1<<C)-1,J=a;;J=a){var M=m[V(t,a)&Ct],T=M>>4;if(a+=M&15,a>k){l&&y(0);break}if(M||y(2),T<256)n[s++]=T;else if(T==256){J=a,m=null;break}else{var ht=T-254;if(T>264){var c=T-257,I=gt[c];ht=g(t,a,(1<<I)-1)+xt[c],a+=I}var Y=G[V(t,a)&Dt],K=Y>>4;Y||y(3),a+=Y&15;var d=Zt[K];if(K>3){var I=yt[K];d+=V(t,a)&(1<<I)-1,a+=I}if(a>k){l&&y(0);break}h&&p(s+131072);var lt=s+ht;if(s<d){var ut=f-d,It=Math.min(d,lt);for(ut+s<0&&y(3);s<It;++s)n[s]=e[ut+s]}for(;s<lt;++s)n[s]=n[s-d]}}r.l=m,r.p=J,r.b=s,r.f=w,m&&(w=1,r.m=F,r.d=G,r.n=C)}while(!w);return s!=n.length&&u?bt(n,0,s):n.subarray(0,s)};var kt=new v(0);var Rt=function(t){(t[0]!=31||t[1]!=139||t[2]!=8)&&y(6,"invalid gzip data");var r=t[3],n=10;r&4&&(n+=(t[10]|t[11]<<8)+2);for(var e=(r>>3&1)+(r>>4&1);e>0;e-=!t[n++]);return n+(r&2)},Ht=function(t){var r=t.length;return(t[r-4]|t[r-3]<<8|t[r-2]<<16|t[r-1]<<24)>>>0};function At(t,r){var n=Rt(t);return n+8>t.length&&y(6,"invalid gzip data"),jt(t.subarray(n,-8),{i:2},r&&r.out||new v(Ht(t)),r&&r.dictionary)}var Wt=typeof TextDecoder<"u"&&new TextDecoder,$t=0;try{Wt.decode(kt,{stream:!0}),$t=1}catch{}var O={"common": [["e34Mesh.js", 1542913, "e4aaddb732e692"], ["fresh-data.js", 658179, "e4937b68533b2f"], ["fleet.js", 1108371, "d50ea453c6d974"], ["drive.js", 775539, "71b69a806c6412"]], "desktop": [["frond.js", 1413280, "864636997c6772"], ["townTextures.js", 2619403, "9c5340e51b7aee"], ["townLabels.js", 1718524, "dc01c42813c414"], ["reflections.js", 2458449, "35acb24d3b3bf8"], ["townMesh.js", 10796078, "699aa461d4ddc7"], ["winterdata.js", 7261177, "ae67be06adedf5"], ["cabin-data.js", 4265870, "6a71bbe40664e4"], ["hands-data.js", 2211453, "df238e91940075"], ["recordings.js", 4899433, "df639086569473"], ["e34Maps.js", 1137807, "f3af238ccde8c6"], ["packs/surfaces-00.bin", 594000, "be27722040a952"], ["packs/surfaces-01.bin", 594000, "9e279dbd3081f5"], ["packs/surfaces-02.bin", 594000, "3c0e653b4e9851"], ["packs/surfaces-03.bin", 382509, "dff1a28b8ea590"]], "mobile": [["packs/audio-00.bin", 594000, "282100a98937b1"], ["packs/audio-01.bin", 594000, "0aeb592ed1fc5a"], ["packs/audio-02.bin", 594000, "80f2c80cc3b049"], ["packs/audio-03.bin", 103667, "7cbe8bbddc37a6"], ["packs/cabin-00.bin", 594000, "5be2b77d5f9adf"], ["packs/cabin-01.bin", 594000, "62f5cdfd1507f6"], ["packs/cabin-02.bin", 594000, "f929fe2e24fa6d"], ["packs/cabin-03.bin", 594000, "c31f0921f7fa49"], ["packs/cabin-04.bin", 538282, "113f30c784dd78"], ["packs/city-00.bin", 594000, "4dac3ea9c6d2a2"], ["packs/city-01.bin", 594000, "68675cb5cb917a"], ["packs/city-02.bin", 253464, "377a671213e08d"], ["packs/district-00.bin", 594000, "26750225e36ed0"], ["packs/district-01.bin", 594000, "b27bc78c06451c"], ["packs/district-02.bin", 594000, "d3c1e73e095e90"], ["packs/district-03.bin", 594000, "ff1b4a548e9e5f"], ["packs/district-04.bin", 486156, "dc002c2e5b1a18"], ["packs/surfaces-00.bin", 594000, "be27722040a952"], ["packs/surfaces-01.bin", 594000, "9e279dbd3081f5"], ["packs/surfaces-02.bin", 594000, "3c0e653b4e9851"], ["packs/surfaces-03.bin", 382509, "dff1a28b8ea590"]], "hd": [["scan-0.js", 7957672, "ed3e9586191815"], ["scan-1.js", 8226904, "98cef4e4dbf303"], ["scan-2.js", 7301315, "eaf3228fbc2760"], ["scan-3.js", 3229535, "61468eaca1ec38"], ["scan-4.js", 6723439, "0bdd6552d29b6b"], ["scan-5.js", 2588336, "332b7ad827205b"], ["skins-0.js", 8850176, "10bb9ab50eff2b"], ["skins-1.js", 5488459, "70105f940ed923"], ["skins-2.js", 7477404, "0710093b2ed186"], ["skins-3.js", 2346171, "caa0d2229f8aba"], ["birch.js", 9479380, "5429af292a1c6e"]], "names": {"townLabels.js": "labels", "reflections.js": "reflections", "townMesh.js": "town", "cabin-data.js": "cabin", "hands-data.js": "hands", "fresh-data.js": "designs", "fleet.js": "fleet"}},rt=document.getElementById("boot"),Nt=rt.querySelector("b"),Z=document.getElementById("retry"),j=globalThis.__compact=matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints>1||/Android|iPhone|iPad/.test(navigator.userAgent)||navigator.connection?.saveData||new URLSearchParams(location.search).has("lite"),Mt=globalThis.__data={},U=new Map,_=new Map,q=O.common.concat(j?O.mobile:O.desktop),Tt=q.reduce((t,r)=>t+r[1],0),b=!1,nt=!1;j&&(document.getElementById("keysHelp").textContent="\u0423\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u043D\u0430 \u044D\u043A\u0440\u0430\u043D\u0435 \xB7 \u0423\u0434\u043E\u0431\u043D\u0435\u0435 \u0438\u0433\u0440\u0430\u0442\u044C \u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442\u0430\u043B\u044C\u043D\u043E");function A(t){let r=0;for(let e of _.values())r+=e;let n=Math.floor(100*r/Tt);rt.style.setProperty("--complete",n+"%"),Nt.textContent=t||"\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 \xB7 "+n+"%\u3000"+(r/1e6).toFixed(1)+" / "+(Tt/1e6).toFixed(1)+" \u041C\u0411"}var L=t=>new Promise(r=>setTimeout(r,t));async function St([t,r,n],e=!1){for(let i=0;i<3;i++){let h=function(){clearTimeout(f),f=setTimeout(()=>u.abort(),19e3)},f,u=new AbortController;try{h();let l=await fetch("./"+t+"?v="+n+(i?"&r="+i:""),{signal:u.signal,cache:i?"reload":"force-cache"});if(!l.ok)throw Error("HTTP "+l.status);let p;if(l.body?.getReader){p=new Uint8Array(r);let w=l.body.getReader(),a=0;for(;;){let{done:s,value:m}=await w.read();if(s)break;h(),p.set(m,a),a+=m.length,e||(_.set(t,a),A())}if(a!==r)throw Error("\u041D\u0435\u043F\u043E\u043B\u043D\u044B\u0439 \u0444\u0430\u0439\u043B")}else p=new Uint8Array(await l.arrayBuffer());if(p.length!==r)throw Error("\u0420\u0430\u0437\u043C\u0435\u0440 \u0444\u0430\u0439\u043B\u0430");return e||(_.set(t,r),A()),p}catch(l){if(i===2||!navigator.onLine)throw Error(t+" \xB7 "+l.message);e||A("\u0412\u043E\u0441\u0441\u0442\u0430\u043D\u0430\u0432\u043B\u0438\u0432\u0430\u0435\u043C \u0441\u043E\u0435\u0434\u0438\u043D\u0435\u043D\u0438\u0435\u2026"),await L((i+1)*550)}finally{clearTimeout(f)}}}async function tt(t){let r=URL.createObjectURL(new Blob([t],{type:"text/javascript"}));try{return await import(r)}finally{URL.revokeObjectURL(r)}}async function Jt(){if(!(j||navigator.connection?.saveData)){for(;!rt.hidden;)await L(300);if(!(!globalThis.__detail||!document.getElementById("fail").hidden))for(let t of O.hd){for(;document.hidden;)await L(1e3);try{let r=await tt(await St(t,!0));for(let[n,e]of Object.entries(r.default||r.bark))await globalThis.__detail(n,e)}catch{}}}}async function et(){if(b)return;if(b=!0,Z.hidden=!0,!document.getElementById("game").getContext("webgl2",{alpha:!1,antialias:!j,powerPreference:"high-performance"})){A("WebGL 2 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D. \u041E\u0442\u043A\u0440\u043E\u0439 \u0438\u0433\u0440\u0443 \u0432 Safari \u0438\u043B\u0438 Chrome \u0441 \u0430\u043F\u043F\u0430\u0440\u0430\u0442\u043D\u044B\u043C \u0443\u0441\u043A\u043E\u0440\u0435\u043D\u0438\u0435\u043C."),Z.hidden=!1,b=!1;return}let t=q.filter(([e])=>!U.has(e)),r;async function n(){for(;t.length&&!r;){let e=t.shift();try{U.set(e[0],await St(e))}catch(i){r=i}}}try{if(A(),await Promise.all(Array.from({length:5},n)),r)throw r;A("\u0421\u043E\u0431\u0438\u0440\u0430\u0435\u043C \u0433\u043E\u0440\u043E\u0434\u2026"),await L(45);let e={};for(let[f]of q)f.endsWith(".bin")&&(e[f.split("-")[0]]??=[]).push(f);for(let f of Object.values(e)){let u=new Uint8Array(await new Blob(f.map(h=>U.get(h))).arrayBuffer());Object.assign(Mt,JSON.parse(new TextDecoder().decode(At(u))))}for(let[f]of q){if(f.endsWith(".bin")||f==="drive.js")continue;let u=await tt(U.get(f));for(let[h,l]of Object.entries(u))Mt[h==="default"?O.names[f]:h]=l}let i=U.get("drive.js");nt=!0,U.clear(),A("\u0413\u043E\u0442\u043E\u0432\u0438\u043C \u043E\u0441\u0432\u0435\u0449\u0435\u043D\u0438\u0435\u2026"),await L(40),await tt(i),delete globalThis.__data,Jt()}catch(e){console.warn(e),A(navigator.onLine?"\u041D\u0435 \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u043B\u0441\u044F \u0444\u0430\u0439\u043B "+e.message.slice(0,68)+". \u041F\u043E\u0432\u0442\u043E\u0440\u0438 \u043F\u043E\u043F\u044B\u0442\u043A\u0443.":"\u0421\u0432\u044F\u0437\u044C \u043F\u0440\u0435\u0440\u0432\u0430\u043B\u0430\u0441\u044C. \u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u043C, \u043A\u043E\u0433\u0434\u0430 \u043F\u043E\u044F\u0432\u0438\u0442\u0441\u044F \u0438\u043D\u0442\u0435\u0440\u043D\u0435\u0442."),Z.hidden=!1,b=!1}}Z.onclick=()=>nt?location.reload():et();addEventListener("online",()=>{!nt&&!Z.hidden&&et()});et();
+/*! Bundled license information:
+
+three/examples/jsm/libs/fflate.module.js:
+  (*!
+  fflate - fast JavaScript compression/decompression
+  <https://101arrowz.github.io/fflate>
+  Licensed under MIT. https://github.com/101arrowz/fflate/blob/master/LICENSE
+  version 0.8.2
+  *)
+*/
 </script></body></html>

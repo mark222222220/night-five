@@ -9,7 +9,9 @@ export function bodywork(scene){
   let data=geo.attributes.position,base=data.array.slice(),color=new T.BufferAttribute(new Float32Array(data.count*3),3)
   geo.setAttribute('color',color)
   let mesh=new T.Mesh(geo,paint);mesh.frustumCulled=false;scene.add(mesh)
-  panels.push((car,force=false)=>{
+  panels.push((car,force,s)=>{
+   paint.color.set(s?.enamel||'#596373').multiplyScalar(.64)
+   if(hood)paint.color.lerp(new T.Color(0xc7d5e0),.48*(s?.powder||0))
    if(!force&&dents[i]===car.dent[i]&&dents[i+1]===car.dent[i+1])return
    dents[i]=car.dent[i];dents[i+1]=car.dent[i+1]
    for(let j=0;j<data.count;j++){
@@ -36,5 +38,5 @@ export function bodywork(scene){
   })
  }
  let first=true
- return car=>{for(let panel of panels)panel(car,first);first=false}
+ return (car,s)=>{for(let panel of panels)panel(car,first,s);first=false}
 }

@@ -1,3 +1,8 @@
+import {touch} from './touch.js'
+import {makeScore} from './scoring.js'
+import {garage} from './garage.js'
+import {instruments} from './instruments.js'
+import {framePaint,tickSnow} from './paint.js'
 import {stock,sanitize} from './trim.js'
 import {makeAutoProbe} from './autoProbe.js'
 import {makeChase} from './chase.js'
@@ -18,7 +23,8 @@ import {clamp} from './roads.js'
 import {makeUI} from './ui.js'
 async function run(){
 const $=id=>document.getElementById(id),D=Math.PI/180,lerp=(a,b,k)=>a+(b-a)*k
-const preset={...stock,day:true,brightness:100,seat:1.5,height:0,back:0,fov:66,pitch:9.5,sens:1,motion:.88,bank:5,grain:1.55,precip:1.65,chaseDist:6.1,chaseLift:2.15,exterior:false,blur:.55,trail:true,shake:.84,lead:true,dead:.09,curve:1,quality:2,adaptive:true,manual:false,
+const phone=globalThis.__compact??matchMedia('(pointer:coarse)').matches
+const preset={...stock,cabMotion:8,instruments:true,day:true,brightness:100,seat:1.5,height:0,back:0,fov:66,pitch:9.5,sens:1,motion:.88,bank:5,grain:1.55,precip:1.65,chaseDist:6.1,chaseLift:2.15,exterior:phone,blur:phone?.1:.55,trail:true,shake:.84,lead:true,dead:.09,curve:1,quality:phone?0:2,adaptive:true,manual:false,
   rear:0,rearY:0,left:0,leftY:0,right:0,rightY:0,motorLevel:1,fxLevel:.85,roadLevel:.92,volume:.48,radioFx:.67,wheel:false,steerAxis:0,gasAxis:2,brakeAxis:3,clutchAxis:-1,invert:true,haptic:.54,arcade:true,sport:true}
 let saved={}
 try{saved=JSON.parse(localStorage.getItem('N5-03')||'{}')}catch{}
@@ -32,12 +38,12 @@ if(!saved.v33&&opt.chaseDist===6.7&&opt.chaseLift===2.55){
 }
 function save(){try{localStorage.setItem('N5-03',JSON.stringify({opt,keys:maps,v32:true,v33:true}))}catch{}}
 const s={day:opt.day,brightness:opt.brightness/100,exterior:opt.exterior,time:0,clock:opt.day?'12:17':'02:17',light:0,window:0,heat:0,defrost:false,turn:0,blink:false,wiper:0,wipe:0,wash:0,sweep:0,lamp:0,cold:false,traffic:0,paused:false,playing:false,volume:opt.volume,radioFx:opt.radioFx,deck:false,track:'',radioTouch:0,gas:0,hand:0,quality:opt.quality}
-document.querySelector('#boot b').textContent=s.clock
+document.querySelector('#boot b').textContent=globalThis.__compact!=null?'Подготовка города…':s.clock
 function updateClock(){
  const clock=(s.day?737:137)+Math.floor(s.time/60)
  s.clock=String(Math.floor(clock/60)%24).padStart(2,'0')+':'+String(clock%60).padStart(2,'0')
 }
-const gl=$('game').getContext('webgl2',{antialias:true,powerPreference:'high-performance',alpha:false})
+const gl=$('game').getContext('webgl2',{antialias:!phone,powerPreference:'high-performance',alpha:false})
 if(!gl){$('fail').hidden=false;throw Error('WebGL 2')}
 const renderer=new T.WebGLRenderer({canvas:$('game'),context:gl,antialias:true})
 renderer.autoClear=false
@@ -50,7 +56,7 @@ let earlyDay=false,earlyIgnition=false,earlyParking=false,earlyView=null,earlyMu
 function earlyDown(e){
  if(e.metaKey||e.ctrlKey||e.altKey)return
  let code=physical(e)
- if(['KeyO','KeyY','KeyK','Digit5'].includes(name(code))&&!e.repeat)earlyMusic=name(code)
+ if(['KeyO','KeyY','KeyK','Digit5','Digit6'].includes(name(code))&&!e.repeat)earlyMusic=name(code)
  if(name(code)==='Digit4'&&!e.repeat)earlyDay=!earlyDay
  if(name(code)==='Enter'&&!e.repeat)earlyIgnition=true
  if(name(code)==='Digit0'&&!e.repeat)earlyParking=true
@@ -83,6 +89,15 @@ for(let [id,w,h,fo] of [['rear',640,180,20],['left',384,220,36],['right',384,220
 const panels=bodywork(shell),cabin=await makeCabin(shell,mirrorTex),glass=makeGlass(shell,drawExterior),lighting=makeEnv(renderer,shell)
 drawExterior.cover(shell,cam)
 let width,height,frame=0,changed=true
+if(globalThis.__compact===false){
+ const upholstery=await textures
+ globalThis.__detail=async(key,url)=>{
+   const tex=upholstery[key]||world.u[key]?.value
+   if(!tex?.isTexture)return
+   const image=new Image();image.src=url;await image.decode()
+   tex.image=image;tex.needsUpdate=true;changed=true
+ }
+}
 const pace=pacing(px=>{
  const pixel=px/Math.max(width,height)
  renderer.setDrawingBufferSize(width,height,pixel)
@@ -91,17 +106,21 @@ const pace=pacing(px=>{
 function resize(){
  width=innerWidth;height=innerHeight
  s.quality=opt.quality;s.brightness=opt.brightness/100
- pace.configure(Math.max(width,height)*(devicePixelRatio||1),opt)
+ pace.configure(Math.min(phone?(opt.quality===0?896:1350):Infinity,Math.max(width,height)*(devicePixelRatio||1)),opt)
  cam.aspect=eye.aspect=width/height;changed=true
 }
 addEventListener('resize',resize);resize()
 let usedPedal=false,resumeOnDrive=false
 let held=new Set(),hud=false,phase=-1,wipeWait=0,aim=0,tilt=0,radio=0,glance=0,glanceSpeed=0,focus=false,edge=0,gamepad=null,padEvents=[],turnArmed=false,turnStart=0,
  shock=0,sideHit=1,impactKind='',winTarget=0,winHeld=0,last=0,acc=0
-let ui=makeUI({opt,preset,s,car,maps,save,action,world,resize,pause,sound})
+const garageUI=garage(s,car,opt,save,resize,()=>{score.reset();chase.reset();driver.reset();shock=0;cameraMode(true)})
+const score=makeScore(garageUI.reward)
+const meters=instruments(s,car,opt,score)
+const fingers=touch(s,action,()=>sound.unlock())
+let ui=makeUI({garageUI,opt,preset,s,car,maps,save,action,world,resize,pause,sound})
 
 const arrows={KeyW:'ArrowUp',KeyS:'ArrowDown',KeyA:'ArrowLeft',KeyD:'ArrowRight'}
-const down=code=>held.has(maps[code]||code)||!!arrows[code]&&held.has(arrows[code])&&!Object.values(maps).includes(arrows[code])
+const down=code=>fingers.down(code)||held.has(maps[code]||code)||!!arrows[code]&&held.has(arrows[code])&&!Object.values(maps).includes(arrows[code])
 function easyStart(){
  if(car.disabled)return
  if(!car.running&&!car.starting){
@@ -124,7 +143,7 @@ function cameraMode(out){
  changed=true;save()
 }
 function pause(next=!s.paused,page=0,studio=null){
- s.paused=next;resumeOnDrive=false;held.clear();winHeld=0;edge=0;changed=true
+ s.paused=next;fingers.release();resumeOnDrive=false;held.clear();winHeld=0;edge=0;changed=true
  s.preview=null;s.studio=studio
  if(s.paused){showDeck(false);ui.open(page)}
  else {ui.close();screen.focus({preventScroll:true})}
@@ -135,6 +154,7 @@ function action(code,viaClick=false){
  if(code==='Escape'){if(s.deck){if(!ui.deck.fold())showDeck(false)}else pause();return}
  if(s.paused&&!viaClick)return
  if(code==='KeyY'){pause(true,4);return}
+ if(code==='Digit6'){pause(true,6);return}
  if(code==='Digit5'){pause(true,5,viaClick?'scent':'cabin');return}
  const music=['KeyK','BracketLeft','BracketRight','Minus','Equal','Digit2']
  if(s.ym&&music.includes(code)){showDeck(true);return}
@@ -181,6 +201,7 @@ function action(code,viaClick=false){
  sound.fx('click')
 }
 function restore(home){
+ score.reset()
  
  if(home==='parking'){
   car.reset(8,50,Math.PI/2);s.light=1;s.turn=0;car.ignite()
@@ -201,14 +222,14 @@ function restore(home){
  shock=radio=glance=glanceSpeed=0;driver.reset();chase.reset();resetView();changed=true
 }
 function physical(e){
- if(/^Numpad[012345]$/.test(e.code))return 'Digit'+e.code.at(-1)
+ if(/^Numpad[0123456]$/.test(e.code))return 'Digit'+e.code.at(-1)
  if(e.code&&e.code!=='Unidentified')return e.code==='NumpadEnter'?'Enter':e.code
  let key=(e.key||'').toLowerCase()
  let i='йцукенгшщзфывапролдячсмить'.indexOf(key)
  if(i>=0&&key)return 'Key'+'QWERTYUIOPASDFGHJKLZXCVBNM'[i]
  if(/^[a-z]$/.test(key))return 'Key'+key.toUpperCase()
  if(['х','ъ','[',']','-','=','+'].includes(key))return ({'х':'BracketLeft','ъ':'BracketRight','[':'BracketLeft',']':'BracketRight','-':'Minus','=':'Equal','+':'Equal'})[key]
- if(/^[012345]$/.test(key))return 'Digit'+key
+ if(/^[0123456]$/.test(key))return 'Digit'+key
  if(key===' ')return 'Space'
  return e.key||''
 }
@@ -220,6 +241,7 @@ addEventListener('keydown',e=>{
  if(s.paused&&code!=='Escape'){
   if(!e.repeat&&e.target.id!=='musicUrl'){
    if(name(code)==='Digit4'){e.preventDefault();action('Digit4',true)}
+   else if(name(code)==='Digit6'){e.preventDefault();if(s.garage)pause(false);else pause(true,6)}
    else if(name(code)==='Digit5'){e.preventDefault();if(s.studio)pause(false);else pause(true,5)}
    else if(name(code)==='KeyY'){e.preventDefault();pause(false)}
    else if(name(code)==='KeyO'&&$('toDeck')){e.preventDefault();pause(false);action('KeyO')}
@@ -343,7 +365,7 @@ function input(){
 }
 function physics(dt,inp){
  if(QA&&window.qa.control)inp=qa.control(car,inp)
- world.town.tick(dt);car.step(dt,inp);world.pack.tick(car,dt);world.pack.convoy(car,world.town.traffic,world.road.surface)
+ world.town.tick(dt);car.step(dt,inp);world.pack.tick(car,dt);score.tick(car,dt);tickSnow(car,s,opt,dt);world.pack.convoy(car,world.town.traffic,world.road.surface)
  if(Math.abs(car.x)>306||Math.abs(car.z+60)>306)restore(false);s.gas=car.throttle;s.hand=car.hand;s.repairKey=(maps.KeyM||'KeyM').replace(/^Key|^Digit/,'')
  s.time+=dt
  shock*=Math.exp(-dt*5)
@@ -379,9 +401,10 @@ function physics(dt,inp){
  updateClock()
 }
 function render(dt){
- let sn=Math.sin(car.yaw),cs=Math.cos(car.yaw),j=shock*opt.shake,m=opt.motion,t=s.time
- const h=driver.pose,flow=(1-radio),follow=opt.lead?h.look:0
- const bank=h.bank*D*opt.bank*flow*(1-.91*glance)
+ const factor=opt.cabMotion*.01
+ let sn=Math.sin(car.yaw),cs=Math.cos(car.yaw),j=shock*opt.shake*factor,m=opt.motion*factor,t=s.time
+ const h=driver.pose,flow=(1-radio),follow=opt.lead?h.look*factor:0
+ const bank=h.bank*D*opt.bank*factor*flow*(1-.91*glance)
  let yaw=aim+follow
  let rx=opt.pitch*D+tilt+m*h.nod+bank*Math.sin(yaw)*.66+j*.047*Math.sin(t*77)
  let px=h.side*m+sideHit*j*.036*Math.sin(t*53)
@@ -391,7 +414,7 @@ function render(dt){
  let pitch=lerp(rx,.49,radio)
  yaw=lerp(yaw,.14,radio)
  // Gentle, optional peripheral widening. No change to world speed or steering.
- const spread=h.focus*Math.min(1,opt.motion*1.15)
+ const spread=h.focus*Math.min(1,m*1.15)
  cam.fov=eye.fov=lerp(Math.max(opt.fov+spread,2*Math.atan(.79/cam.aspect)/D),Math.max(30,2*Math.atan(.28/cam.aspect)/D),radio)
  if(glance>0){
    const center=Math.atan2(.248192-px,.48384+pz)
@@ -420,21 +443,22 @@ function render(dt){
    ;[px,py,pz,yaw,pitch,f,a]=from
    cam.fov=eye.fov=Math.min(125,2*Math.atan(Math.max(Math.tan(.5*f*D)*height/(height-gapY),a*height/(width-gapX)))/D)
    for(const lens of [cam,eye])lens.setViewOffset(width,height,gapX*.5,gapY*.5,width,height)
-  }else if(cam.view?.enabled){
+  }else if(cam.view?.enabled||eye.view?.enabled){
    cam.clearViewOffset();eye.clearViewOffset()
   }
   cam.updateProjectionMatrix();eye.updateProjectionMatrix()
  cam.position.set(px,py,pz);cam.rotation.set(-pitch,-yaw,s.studio?0:(s.preview?0:bank*Math.cos(yaw))+j*.035*Math.sin(t*67),'YXZ')
- let outside=s.exterior&&!(s.paused&&(s.preview||s.studio))
- const cameraCut=outside&&chase.update(eye,car,opt,h,dt,aim,tilt,down('Tab'),j,t)
+ let outside=s.garage||s.exterior&&!(s.paused&&(s.preview||s.studio))
+ if(s.garage)framePaint(eye,car,s.angle,$('pause').getBoundingClientRect(),width,height,s.carView)
+ const cameraCut=s.garage||outside&&chase.update(eye,car,opt,h,dt,aim,tilt,down('Tab'),shock*opt.shake,t)
  let local=(camera,x,y,z)=>camera.position.set(car.x+cs*x-sn*z,y,car.z+sn*x+cs*z)
- if(!outside){local(eye,px-.335,1.254+py+car.heave,pz+.10)
+ if(!outside){local(eye,px-.335,1.254+py+car.heave*factor,pz+.10)
  eye.rotation.set(-pitch,-yaw-car.yaw,cam.rotation.z+Math.max(-.012,Math.min(.012,car.roll*.21))*m*Math.cos(yaw),'YXZ')}
  world.update(dt,car,s);world.pack.upload(renderer,car);world.shadows(renderer,car,s,frame)
  exterior.update(dt,car,s,outside,opt)
  autoProbe(renderer,car,s,outside)
  glass(dt,s,car,opt.precip)
- lighting(s);panels(car);cabin.update(dt,car,s,opt);sound.update(dt,car)
+ lighting(s);panels(car,s);cabin.update(dt,car,s,opt);sound.update(dt,car)
  let count=opt.quality===0?6:3
  if(!outside)for(let i=0;i<3;i++){
   let {id,tex,cam:mc}=mirrorCams[i]
@@ -446,15 +470,20 @@ function render(dt){
  }
  const discontinuous=changed||cameraCut
  changed=false
- world.reflect(renderer,eye,car,s,frame);world.draw(eye,false,s.quality);drawExterior(world.scene,eye,s,dt,discontinuous?0:opt.blur,outside)
+ world.reflect(renderer,eye,car,s,frame);world.draw(eye,false,s.quality);drawExterior(world.scene,eye,s,dt,discontinuous?0:opt.blur*(outside?1:.36),outside)
  if(!outside){renderer.clearDepth();renderer.render(shell,cam)}
  grain(s,opt.grain)
+ meters(eye,outside,glance>.1||s.paused,garageUI.state.coins)
+ fingers.update()
  ui.deck.update()
  if(hud)ui.status()
- if(frame<3)$('boot').hidden=true
+ if(!$('boot').hidden)$('boot').hidden=true
 }
 function animate(now){
- requestAnimationFrame(animate)
+ const nextFrame=requestAnimationFrame(animate)
+ try{tickFrame(now)}catch(e){cancelAnimationFrame(nextFrame);failed(e)}
+}
+function tickFrame(now){
  let dt=last?clamp((now-last)/1000,0,.22):.016
  last=now;frame++;pad()
  if(s.paused){
@@ -467,10 +496,17 @@ function animate(now){
  while(acc+1e-11>=1/120){physics(1/120,controls);acc-=1/120}
  render(dt)
 }
-if(QA){window.qa={sound,pick,exterior,chase,driver,grain,pace,drawExterior,shell,bake:require('./bake-probes.js').bake,world,car,s,opt,cam,eye,renderer,physics,input,action,render,pause,step:(dt,controls)=>{physics(dt,controls)},look:(a,t=0)=>{aim=a;tilt=t},pose:()=>[aim,tilt],frame:()=>frame,
+if(QA){window.qa={garageUI,score,sound,pick,exterior,chase,driver,grain,pace,drawExterior,shell,bake:require('./bake-probes.js').bake,world,car,s,opt,cam,eye,renderer,physics,input,action,render,pause,step:(dt,controls)=>{physics(dt,controls)},look:(a,t=0)=>{aim=a;tilt=t},pose:()=>[aim,tilt],frame:()=>frame,
  capture(dt,output=true){frame++;render(dt);if(output)return renderer.domElement.toDataURL('image/jpeg',.961).split(',')[1]},
  pilot:require('./lap-test.js').pilot}}
 requestAnimationFrame(animate)
 
 }
-run().catch(e=>{document.getElementById('boot').hidden=true;let err=document.getElementById('fail');err.hidden=false;err.textContent='Не получилось запустить игру. '+e.message;console.error(e)})
+function failed(e){
+ const boot=document.getElementById('boot'),err=document.getElementById('fail')
+ boot.hidden=true;err.hidden=false
+ err.textContent='Не получилось запустить игру. '+e.message+' '
+ const b=document.createElement('button');b.textContent='Запустить заново';b.onclick=()=>location.reload();err.appendChild(b)
+ console.error(e)
+}
+run().catch(failed)

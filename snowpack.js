@@ -7,7 +7,19 @@ const RES=32, N=128, SIDE=16, SIZE=N*SIDE, PAGE=N*N*4
 const index=(tx,tz)=>tx+tz*2048
 const levels={packed:.069,loose:.166,slush:.114,wet:0,ice:0}
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
-export function makeSnowpack(scene,u){
+export function makeSnowpack(scene,u,road){
+ // The snowplough piles have a broad layer under the fine tyre imprints.
+ // Each 4 m terrain tile keeps a 12.5 cm grid of channels and pushed rims.
+ const clean=new Uint8Array(32*32*2)
+ function field(w,data){
+   const f=new T.DataTexture(data,w,w,T.RGFormat)
+   f.wrapS=f.wrapT=T.RepeatWrapping
+   f.magFilter=f.minFilter=T.LinearFilter
+   f.needsUpdate=true
+   return f
+ }
+ const banks=field(512,new Uint8Array(512*512*2)),patch=field(32,clean)
+ u.bankField={value:banks}
  const pages=new Map(),active=new Array(SIDE*SIDE).fill(null)
  const atlas=new T.DataTexture(new Uint8Array(SIZE*SIZE*4),SIZE,SIZE)
  atlas.wrapS=atlas.wrapT=T.RepeatWrapping
@@ -92,7 +104,71 @@ export function makeSnowpack(scene,u){
   }
   return removed/255
  }
+ let lastX=NaN,lastZ=NaN,lastAngle=0
+ function readBank(x,z,k=0){
+   const p=pages.get(index(Math.floor(x*.25),Math.floor(z*.25)))
+   if(!p?.bank)return 0
+   return p.bank[2*((Math.floor(x*8)&31)+32*(Math.floor(z*8)&31))+k]/255
+ }
+ function shoulder(x,z){
+   if(!road)return 0
+   const r=road.read(x,z)
+   if(r>85)return 0
+   let t=smooth((88-r)/74)
+   if(r<77&&road.surface(x,z)==='packed')return 0
+   return t*(.84+.16*Math.cos(.89*x+1.23*z))
+ }
+ function fresh(x,z){
+   return shoulder(x,z)*(1-readBank(x,z))+.36*readBank(x,z,1)
+ }
+ function plough(c,dt){
+   const cos=Math.cos(c.yaw),sin=Math.sin(c.yaw)
+   const forward=c.speed>=0?1:-1,side=c.lateral>0?1:-1
+   const speed=Math.hypot(c.speed,c.lateral)
+   let contact=0,load=0,soft=0
+   for(const [j,w] of c.wheels.entries()){
+     const depth=shoulder(w.x,w.z)
+     const edge=w.fwd*forward>0
+     const nearSide=w.side*side>0
+     const a=edge?forward*2.39:w.fwd,b=nearSide?side*1.04:w.side
+     const bow=edge?fresh(c.x+cos*w.side+sin*a,c.z+sin*w.side-cos*a):0
+     const flank=nearSide?fresh(c.x+cos*b+sin*w.fwd,c.z+sin*b-cos*w.fwd):0
+     const feeling=Math.min(1,(bow*Math.abs(c.speed)+flank*Math.abs(c.lateral))/Math.max(.5,speed))
+     w.bank+=((depth*.24+feeling*.76)-w.bank)*Math.min(1,dt*14)
+     w.plume=Math.max(w.plume*Math.exp(-dt*9),feeling*Math.min(1,speed*.32))
+     load+=w.bank*.25;soft+=depth*.25;contact+=feeling
+   }
+   c.bankDrag+=(Math.min(1,soft*.21+load*.28+contact*.374)-c.bankDrag)*Math.min(1,dt*10)
+   c.bankLoad=soft
+   const dist=Math.hypot(c.x-lastX,c.z-lastZ)
+   if(!(dist<1.6)){lastX=c.x;lastZ=c.z;lastAngle=c.yaw;return}
+   if(dist+2*Math.abs(c.yaw-lastAngle)<.095)return
+   lastX=c.x;lastZ=c.z;lastAngle=c.yaw
+   if(soft<.001&&contact<.001)return
+   // The front lip cuts a wide trough while the outside edges push up
+   // new ridges. Re-entering an existing trough displaces less snow.
+   const ex=Math.ceil((1.45*Math.abs(cos)+2.42*Math.abs(sin))*8)
+   const ez=Math.ceil((1.45*Math.abs(sin)+2.42*Math.abs(cos))*8)
+   const X=Math.floor(c.x*8),Z=Math.floor(c.z*8)
+   for(let b=Z-ez;b<=Z+ez;b++)for(let a=X-ex;a<=X+ex;a++){
+     const x=(a+.5)*.125,z=(b+.5)*.125,dx=x-c.x,dz=z-c.z
+     const across=Math.abs(cos*dx+sin*dz),along=Math.abs(sin*dx-cos*dz)
+     if(across>1.41||along>2.42)continue
+     const deep=shoulder(x,z)
+     if(!deep)continue
+     const noise=(((a*374761393)^(b*668265263))>>>23)/512
+     const acrossEdge=across-.91+.057*(noise-.5)
+     const edge=Math.max(acrossEdge,along-2.19)+.2*smooth((across-.65)*4)*smooth((along-1.89)*3)
+     const press=smooth((.149-edge)*4.67)
+     const ridge=(1-smooth(Math.abs(edge-.222)*4.1))*deep
+     if(press+ridge<.003)continue
+     const p=tile(a>>5,b>>5),buf=p.bank??=new Uint8Array(2048),i=((a&31)+(b&31)*32)*2
+     buf[i]=Math.max(buf[i],Math.round(press*(241+noise*14)))
+     buf[i+1]=Math.max(buf[i+1],ridge*(86+149*noise)*Math.min(1,.15+.76*contact))*(1-press)
+   }
+ }
  function tick(car,dt){
+  plough(car,dt)
   for(let j=0;j<4;j++){
     const w=car.wheels[j],state=wheels[j]??={x:w.x,z:w.z,dir:car.yaw,phase:0}
     const angle=car.yaw+(j<2?car.steer:0)
@@ -103,7 +179,7 @@ export function makeSnowpack(scene,u){
     const sign=car.speed<-.08?-1:1
     const previous=depth(w.x+sign*s*.124,w.z-sign*c*.124,3)
     w.rut=(w.rut||0)+((range?previous:0)-(w.rut||0))*Math.min(1,dt*26)
-    w.bed=(w.bed||0)+((range?sink*.49:0)-(w.bed||0))*Math.min(1,dt*16)
+    w.bed=(w.bed||0)+((range?sink*.49+.121*shoulder(w.x,w.z):0)-(w.bed||0))*Math.min(1,dt*16)
     w.spray=(w.spray||0)*Math.exp(-dt*11)
     if(len<.019)continue
     if(len<1.8&&range){
@@ -169,6 +245,9 @@ export function makeSnowpack(scene,u){
     copy.image.data=p?p.pixels:empty
     dest.set((id&15)*N,(id>>4)*N)
     renderer.copyTextureToTexture(copy,atlas,null,dest)
+    patch.image.data=p?.bank||clean
+    dest.set((id&15)*32,(id>>4)*32)
+    renderer.copyTextureToTexture(patch,banks,null,dest)
     if(p)p.dirty=false
     else active[id]=null
   }
@@ -217,5 +296,5 @@ export function makeSnowpack(scene,u){
     }
    }
  }
- return {tick,convoy,upload,terrain,gather,draw,height,depth,stats:()=>[pages.size,total,groups.map(m=>m.count)]}
+ return {tick,convoy,upload,terrain,gather,draw,height,depth,readBank,fresh,shoulder,stats:()=>[pages.size,total,groups.map(m=>m.count)]}
 }
