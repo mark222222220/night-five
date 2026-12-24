@@ -2,13 +2,14 @@
 // A spin in place, a wall scrape and reversing are not qualifying slides.
 export function makeScore(reward){
  const d={total:0,best:0,pot:0,mult:1,time:0,left:0,result:0,last:0,coins:0,busted:false,angle:0,
-          points:[0,0,0,0],reset,tick}
+          points:[0,0,0,0],lastPoints:[0,0,0,0],reset,tick}
  function reset(){
    d.time=d.pot=d.left=d.result=d.angle=d.last=d.coins=0
    d.points.fill(0);d.busted=false;d.mult=1
  }
  function finish(lost){
    const score=Math.floor(d.pot)
+   for(let i=0;i<4;i++)d.lastPoints[i]=d.points[i]
    reset()
    if(score<2)return
    d.result=2.2;d.last=score;d.busted=lost
@@ -29,6 +30,7 @@ export function makeScore(reward){
      if(!d.left&&d.pot)finish(false)
      return
    }
+   if(!d.pot)d.busted=false
    d.time+=h;d.left=1.5;d.result=0;d.angle=angle
    d.mult=1+Math.min(4,Math.floor(d.time/1.6))
    const quality=Math.min(1,(angle-5)/29)*Math.min(1,(80-angle)/24)

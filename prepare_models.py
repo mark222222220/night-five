@@ -9,7 +9,7 @@ from pathlib import Path
 src=Path(sys.argv[sys.argv.index('--')+1]).resolve()
 out=Path(__file__).parent
 bpy.context.preferences.filepaths.save_version=0
-colors={0:0x15191e,1:0x8398aa,2:0xe4e6ed,3:0x40516a,6:0xdf811b,7:0xf38f14,8:0xa50910,9:0xad0c0f,10:0xcacdd0,11:0xeeeeee,13:0x263244,15:0x947b6b,16:0x2a292c,17:0x9cadbd,19:0xbfc4c9,25:0x707575,28:0x6a7280}
+colors={0:0x15191e,1:0x8398aa,2:0xe4e6ed,3:0x40516a,6:0xdf811b,7:0xf38f14,8:0xa50910,9:0xad0c0f,10:0xcacdd0,11:0xeeeeee,13:0x263244,15:0x947b6b,16:0x2a292c,17:0x9cadbd,18:0x9f1521,19:0xbfc4c9,25:0x707575,28:0x6a7280}
 class Buffer:
  def __init__(self):
   self.v=bytearray();self.idx=bytearray();self.at={}
@@ -56,12 +56,12 @@ def read_car(mb):
   if mb:
    rolling=name.startswith(('Tire_','Wheel_','Brake_Rotor'))
    if rolling:
-    if 'FR' not in name:continue
+    if 'FR' not in name or name.startswith(('Tire_','Wheel_')):continue
    elif not name.startswith(('Door_','DoorCard_','Front_Bumper','Front_License','Rear_Quarter','Rear_Bumper','Rear_License','RearWindow','Windshield','Fender','Body_','Hood_','Headlight','Taillight','Trunk_','W140_','Wiper','Roof_','Interior_','Seat_','RearSeat_','SteeringWheel_','Wheelhouse','Side_','Third_','Sunroof','Badge','Exhaust_Tail','Underbody','Sill_')):continue
    if any(x in name for x in ('DrivingSchool','Hinge','GasStrut','Crash','LockStriker','Latch','Decal','Strap','Holder','Hood_Inner','Trunk_Carpet','ToolKit','Toolkit','Trunk_Floor','Trunk_Lid_Inner')):continue
    if name.startswith(('Seat_','RearSeat','Interior_','DoorCard','SteeringWheel','Roof_Antenna')) and len(o.data.polygons)>150:reduce_geometry(o,.14)
    elif name.startswith('Badge'):reduce_geometry(o,.2)
-   elif len(o.data.polygons)>1100 and not rolling:reduce_geometry(o,.65)
+   elif len(o.data.polygons)>2400 and not rolling:reduce_geometry(o,.82)
   else:
    if name.startswith(('weel','Sphere_','nomer','Cylinder.002')):continue
    rolling=name.startswith('Componente')
@@ -108,6 +108,8 @@ def read_car(mb):
      if rolling:pt=((x-1.848)*.702,(z+.549)*.68,(y-3.166)*.68)
     buf.insert(pt,Vector(norm).normalized(),kind,uv,color)
  if mb:
+  from winter_rims import alloy
+  alloy(wheel,patch,.349,.117,5,'monoblock')
   # Glass surfaces close the window seal loops of the open inspection model.
   for side in (-1,1):
    for front in (True,False):
@@ -141,4 +143,6 @@ def read_car(mb):
    patch(body,15,lambda u,v:(side*.342+.438*(u-.5),.71+v*.39,.344+v*.107+.037*math.cos(u*math.pi*2)),10,4)
  arr=[b.finish()for b in (body,glass,wheel)]
  (out/('w140.js' if mb else 'vaz.js')).write_text('export default '+json.dumps(arr,separators=(',',':'))+'\n')
-for k in (False,True):read_car(k)
+if __name__=='__main__':
+ sys.path.insert(0,str(out))
+ for k in (False,True):read_car(k)

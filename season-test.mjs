@@ -21,7 +21,7 @@ const go=(frames,steer=0,hand=0,gas=1)=>{
   assert(Math.hypot(c.speed,c.lateral)*3.6<=120.000001)
  }
 }
-for(let id=0;id<3;id++){
+for(let id=0;id<7;id++){
  c.tune(id);c.ignite();go(120*30)
  assert(Math.hypot(c.speed,c.lateral)*3.6>119)
  c.reset();score.reset();c.ignite()
@@ -32,6 +32,9 @@ for(let id=0;id<3;id++){
  const before=shop.state.coins
  go(310,0,0,0)
  assert(shop.state.coins>before)
+ assert(score.lastPoints.every(n=>n>0))
+ assert(score.points.every(n=>n===0))
+ assert.equal(score.last,Math.floor(score.lastPoints.reduce((a,b)=>a+b,0)))
  console.log('Car',id,'points',score.last,'coins',shop.state.coins-before)
 }
 while(shop.state.coins<650)shop.reward(250)
@@ -43,7 +46,7 @@ assert.equal(shop.state.coins,balance-650)
 assert.equal(shop.reward(100),6)
 const reboot=garage(s,c,JSON.parse(snapshot),noop,noop,noop)
 assert.equal(c.model,2);assert.equal(s.enamel,'#2266aa')
-assert.deepEqual(reboot.state.owned,[true,true,true])
+assert.deepEqual(reboot.state.owned,[true,true,true,false,false,false,false])
 reboot.state.until=Date.now()-1
 assert.equal(reboot.reward(100),4)
 console.log('PASS · speed limit, drift, purchases, persistence, expiry')

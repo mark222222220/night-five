@@ -294,7 +294,7 @@ export async function makeCabin(scene,mirrors){
  const dest=V(),origin=V(),wt=V(),up=V(0,0,1),q=new T.Quaternion(),sq=new T.Quaternion(),rot=new T.Euler();
  const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
  function update(dt,car,s,options){
-  badge(car.model||0)
+  badge([0,1,2,1,0,2,2][car.model]||0)
   customize(s,options)
   const time=s.time,lit=!!(car.running||car.starting),power=lit||s.light;
   dt=min(.066,max(0,dt));

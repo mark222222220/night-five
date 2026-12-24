@@ -1,6 +1,10 @@
 import vaz from './vaz.js'
 import w140 from './w140.js'
-const fleet=[vaz,w140]
+import samara from './samara.js'
+import m5 from './m5.js'
+import w123 from './w123.js'
+import gullwing from './gullwing.js'
+const fleet=[vaz,w140,samara,m5,w123,gullwing]
 import {unzlibSync} from 'three/addons/libs/fflate.module.js'
 import * as T from 'three'
 import {ornaments} from './trim.js'
@@ -85,7 +89,7 @@ const fragmentShader=sunlight+`
  uniform vec4 lamps[12],signals,run;
  uniform vec3 enamelColor;uniform float powderLevel,roadSnow;
  uniform vec3 beamPower;
- uniform float pane,country,live,aroma;
+ uniform float pane,country,live,aroma,seriesId;
  uniform samplerCube street;
  uniform vec3 facePos[6];
  varying vec3 p,N,local,base;
@@ -278,6 +282,9 @@ const fragmentShader=sunlight+`
      col*=mix(.48,1.,recessed)*smoothstep(.0,.13,p.y);
     #endif
   }
+  #ifdef WHEEL
+   if(m==2||m==19)col=col/(.95+.42*max(col,vec3(0.)));
+  #endif
   if(m==16)col*=mix(.58,1.,smoothstep(.0,.123,p.y));
   if(m==17)col=shine+spec;
   if(m==15)col*=.49;
@@ -367,6 +374,31 @@ const fragmentShader=sunlight+`
     radiant+=hot*hot*radiant*vec3(.44,.62,.34);
     col+=vec3(.93,.65,.49)*pow(max(0.,1.-abs(l.y-.387)*15.),3.)*.085;
    }
+   if(m==10&&local.z<0.){
+    float x=abs(local.x),y=local.y;
+    if(seriesId==4.){
+     float d=min(length(vec2((x-.531)*.93,y-.696)),length(vec2((x-.669)*.83,y-.704)));
+     float ring=1.-smoothstep(.002,.011,abs(d-.047));
+     float eyebrow=1.-smoothstep(.002,.011,abs(y-.751-.019*(x-.54)));
+     float lensEdge=1.-smoothstep(.046,.068,d);
+     col=col*(.144+.135*lensEdge)+vec3(.62,.67,.71)*(ring*.61+eyebrow*.57)+shine*.12;
+     radiant=vec3(.89,.94,1.)*beam*(.17+.54*lensEdge+ring*1.52+eyebrow+.56*exp(-d*d*2800.));
+    }else if(seriesId>0.){
+     float x0=seriesId==2.?.596:seriesId==3.?.52:.642;
+     float y0=seriesId==2.?.69:seriesId==3.?.574:.61;
+     float d=distance(vec2(x,y),vec2(x0,y0));
+     float reflectors=.69+.13*cos(d*147.)+.094*sin(x*573.);
+     col=col*reflectors*.81+shine*.091;
+     radiant*=.64+exp(-d*d*122.);
+    }
+   }
+   if(seriesId==4.&&local.z>0.&&m==18){radiant*=.21;col*=.44;}
+   if(seriesId==4.&&local.z>0.&&(m==8||m==9)){
+    float band=fract((local.y-abs(local.x)*.04)*23.);
+    float led=1.-smoothstep(.08,.27,abs(band-.5));
+    col=col*vec3(.88,.45,.45)+vec3(.24,.014,.003)*led;
+    radiant*=.43+.96*led;
+   }
    col=(col*.82+radiant)*filaments;
   }
   if(bruise>.023){
@@ -381,7 +413,7 @@ export function makeE34(scene,worldU){
  let u=worldU
  if(!u)scene.traverse(o=>{if(o.material?.uniforms?.probeMap)u=o.material.uniforms})
  const pending=[]
- const plates=[decals("525"),decals("001"),decals("500")]
+ const plates=[decals("525"),decals("001"),decals("500"),decals("009"),decals("005"),decals("123"),decals("300")]
  const uniforms={
   ...Object.fromEntries(['dayMode','solar','brightness','sunMap','sunProject','lampDepth'].map(k=>[k,u[k]])),
   ...Object.fromEntries(['prisms','badge','airFreshener','headNormal','rimLabel'].map((name,i)=>{
@@ -392,7 +424,7 @@ export function makeE34(scene,worldU){
     return [name,{value:tex}]
   })),
   enamelColor:{value:new T.Color()},powderLevel:{value:0},roadSnow:{value:0},
-  aroma:{value:0},street:{value:null},live:{value:0},facePos:{value:Array.from({length:6},()=>new T.Vector3())},
+  seriesId:{value:0},aroma:{value:0},street:{value:null},live:{value:0},facePos:{value:Array.from({length:6},()=>new T.Vector3())},
   salt:u?.salt??{value:null},probeMap:u?.probeMap??{value:null},
   lamps:u?.lamps??{value:Array.from({length:12},()=>new T.Vector4())},
   beamPower:{value:new T.Vector3()},signals:{value:new T.Vector4()},run:{value:new T.Vector4()},
@@ -401,7 +433,9 @@ export function makeE34(scene,worldU){
  const glow=new T.Group();suspension.add(glow)
  optics(glow,uniforms)
  const geometry=model.map(part=>read(part)),bodies=[],shapes=[geometry]
- const sizes=[[.745,1.346,1.414,.32,1,1],[.678,1.212,1.212,.302,.96,.926],[.8,1.52,1.52,.349,1.043,1.13]]
+ const sizes=[[.745,1.346,1.414,.32,1,1],[.678,1.212,1.212,.302,.96,.926],[.8,1.52,1.52,.349,1.043,1.13],
+ [.699,1.23,1.23,.295,.927,.877],[.814,1.484,1.484,.344,1.062,1.052],
+ [.72,1.4,1.4,.325,1,1.015],[.703,1.207,1.207,.343,.906,.963]]
  let loaded=-1
  const wheels=[],brakes=[]
  for(let i=0;i<4;i++){
@@ -438,10 +472,10 @@ export function makeE34(scene,worldU){
     bodies.forEach((m,i)=>m.geometry=assets[i])
     wheels.forEach(m=>m.geometry=assets[2])
     brakes.forEach(m=>m.visible=id===0)
-    glow.scale.set(width,id===1?.93:1,length)
-    glow.position.z=id===1?.121:id===2?-.045:0
+    glow.scale.set(width,[1,.93,1,.928,1.05,.993,.86][id],length)
+    glow.position.z=[0,.121,-.045,0,.135,.115,.235][id]
     shade.scale.set(width,length,1)
-    uniforms.marks.value=plates[id];loaded=id
+    uniforms.seriesId.value=id;uniforms.marks.value=plates[id];loaded=id
   }
   uniforms.enamelColor.value.set(s.enamel||'#596373').convertLinearToSRGB()
   uniforms.powderLevel.value=s.powder??.55

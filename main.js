@@ -110,7 +110,7 @@ let held=new Set(),hud=false,phase=-1,wipeWait=0,aim=0,tilt=0,radio=0,glance=0,g
 const garageUI=garage(s,car,opt,save,resize,()=>{score.reset();chase.reset();driver.reset();shock=0;cameraMode(true)})
 const score=makeScore(garageUI.reward)
 const navMap=navigation(s,car,world,opt,pause)
-const meters=instruments(s,car,opt,score)
+const meters=instruments(s,car,opt,score,exterior.wheels)
 const fingers=touch(s,action,()=>sound.unlock())
 let ui=makeUI({garageUI,opt,preset,s,car,maps,save,action,world,resize,pause,sound})
 

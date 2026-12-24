@@ -1,6 +1,6 @@
-# Модели автомобилей · Ночная пятёрка 4.1
+# Модели автомобилей · Ночная пятёрка 4.2
 
-Обновлено 23 декабря 2026 года. Названия марок и моделей идентифицируют автомобили. Проект не связан с производителями.
+Обновлено 24 декабря 2026 года. Названия марок и моделей идентифицируют автомобили. Проект не связан с производителями.
 
 ## BMW 525i E34
 
@@ -16,13 +16,49 @@
 
 Источник — [drivesim-org, driving-simulator.blend](https://github.com/drivesim-org/driving-simulator.blend/tree/312e79f9c1c70b78193965b8e69934f9a77caf85/models/mb_w140). Модель MB_W140_1998_S500 и её адаптация в `w140.js` распространяются по [GNU AGPL версии 3](W140-LICENSE.txt) (AGPL-3.0-only). Сохранены [уведомления авторов](W140-NOTICE.md). Материалы предоставляются без гарантий.
 
-В адаптации от 23 декабря 2026 года для игры удалены скрытые технические узлы, снижена плотность сетки, отделены колёса, добавлены поверхности стёкол, изменены материалы, фонари и номерные знаки. Этот файл данных можно пересобрать из открытых исходников.
+В адаптации от 23 декабря 2026 года для игры удалены скрытые технические узлы, снижена плотность сетки, отделены колёса, добавлены поверхности стёкол, изменены материалы, фонари и номерные знаки. 24 декабря 2026 года повышена детализация внешних панелей, добавлены новые диски и шины, доработаны фары. Этот файл данных можно пересобрать из открытых исходников.
 
 - [Все исходники оригинальной модели и инструменты авторов в ZIP](https://github.com/drivesim-org/driving-simulator.blend/archive/312e79f9c1c70b78193965b8e69934f9a77caf85.zip)
 - [Файл Blender](https://raw.githubusercontent.com/drivesim-org/driving-simulator.blend/312e79f9c1c70b78193965b8e69934f9a77caf85/models/mb_w140/MB_W140_1998_S500.blend) и [экспорт GLB](https://raw.githubusercontent.com/drivesim-org/driving-simulator.blend/312e79f9c1c70b78193965b8e69934f9a77caf85/models/mb_w140/export/MB_W140_1998_S500.glb)
 - [Исходный код преобразования модели](https://github.com/mark222222220/night-five/blob/main/prepare_models.py) под GNU AGPL версии 3 и [исходные файлы этой игры](https://github.com/mark222222220/night-five)
 
-## Повторная сборка
+## Пополнение гаража 24 декабря 2026 года
+
+Все четыре исходника и адаптации моделей доступны по лицензии [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Файлы GLB взяты из открытой коллекции Objaverse. Обработка выполнена в Blender 5.3.1.
+
+### ВАЗ-2109
+
+[Ancient Lada 2109 (RAW)](https://sketchfab.com/3d-models/ancient-lada-2109-raw-f79bcdfc65804d2ab525bf893ba1e420) · Nik · [исходный GLB](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-037/f79bcdfc65804d2ab525bf893ba1e420.glb) · `f79bcdf.glb` → `samara.js`
+
+По фотоскану отобраны поперечные сечения кузова. По ним построена симметричная сетка хэтчбека. Двери и проёмы, стёкла, оптика, бамперы, диски и салон смоделированы заново. Оснастка исправной машины заменяет повреждения оригинала.
+
+### BMW M5 F10
+
+[BMW M5 2012](https://sketchfab.com/3d-models/bmw-m5-2012-b767bf3e6faf46d6b4919254996cb163) · Blueky · [исходный GLB](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-135/b767bf3e6faf46d6b4919254996cb163.glb) · `b767bf3.glb` → `m5.js`
+
+Панели и остекление сохранены с уменьшением плотности сетки. Добавлены решётки, световые кольца, диски, регистрационные знаки, светотехника и детали за стёклами.
+
+### Mercedes-Benz 300 D W123
+
+[Mercedes Benz 300d w123](https://sketchfab.com/3d-models/mercedes-benz-300d-w123-8ba814a14e2e41dab69f127bdbf222d8) · lazercar · [исходный GLB](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-011/8ba814a14e2e41dab69f127bdbf222d8.glb) · `8ba814a.glb` → `w123.js`
+
+Убрана выставочная площадка. Уменьшена плотность сетки. Разделены кузов, остекление и колёса, добавлены молдинги в материалах, салон, оптика и регистрационные знаки.
+
+### Mercedes-Benz 300 SL
+
+[Mercedes-Benz 300 SL Gullwing](https://sketchfab.com/3d-models/mercedes-benz-300-sl-gullwing-505241c829c540a4921533000736904e) · Lexyc16 · [исходный GLB](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-042/505241c829c540a4921533000736904e.glb) · `505241c.glb` → `gullwing.js`
+
+Адаптированы кузов и стёкла, добавлены колёса с колпаками, освещение, номерные знаки и детали салона.
+
+Сохрани файлы под короткими именами из списка. Скрипт `collection.py` использует `prepare_models.py` и `winter_rims.py`. Путь DIR указывает на каталог с исходными GLB. Для двух классических Mercedes используется одна команда.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P collection.py -- DIR samara
+blender -b --factory-startup --python-exit-code 1 -P collection.py -- DIR m5
+blender -b --factory-startup --python-exit-code 1 -P collection.py -- DIR classic
+```
+
+## Повторная сборка ВАЗ-2101 и W140
 
 Сохрани исходные GLB ВАЗ и Mercedes в одной папке под именами `8a6f1.glb` и `mercedes.glb`. Для сборки использовался Blender 5.3.1. Из каталога исходников выполни команду ниже, заменив DIR путём к этой папке.
 

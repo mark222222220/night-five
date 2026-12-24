@@ -45,8 +45,15 @@ function network(paths){
 }
 export function navigation(s,car,world,opt,pause){
  const {road,town}=world,{nearest,route}=network(road.paths)
- const teal='#64ffe1',gold='#ffc27a',paper='#eefcfe'
+ const teal='#ffc58c',gold='#eac9a5',paper='#eef2f3'
  const landmarks=[['Старт',0,105,'⌂'],['Парковка',43,49,'P'],['Мост',0,-5,'≡'],['Северный',77,-102,'С'],['Лес',-169.53,-42.37,'▲']]
+ // Single-stroke road plan, only used for the in-drive projection.
+ const lanes=new Path2D()
+ for(const path of road.paths){
+  path.a.forEach((v,i)=>i?lanes.lineTo(v.x,v.z):lanes.moveTo(v.x,v.z))
+  if(path.loop)lanes.closePath()
+ }
+ lanes.rect(22,12,45,43)
  const mini=document.createElement('button')
  mini.id='mini';mini.setAttribute('aria-label','Открыть карту')
  const radar=document.createElement('canvas')
@@ -111,35 +118,35 @@ export function navigation(s,car,world,opt,pause){
   g.shadowColor=teal;g.shadowBlur=10
   g.fillStyle=teal;g.beginPath();g.moveTo(0,-size*.62);g.lineTo(.51*size,.5*size);g.lineTo(0,.27*size);g.lineTo(-.51*size,.5*size);g.fill();g.shadowBlur=0
  }
- function drawRoads(g,big){
+ function drawRoads(g){
   g.drawImage(sheet,-320,-380,640,640)
   if(target&&via&&Number.isFinite(via.d)){
    g.lineJoin=g.lineCap='round';g.beginPath()
    for(let n=via;n;n=n.next)g.lineTo(n.x,n.z)
-   g.strokeStyle='#093a41';g.lineWidth=big?6:5;g.stroke()
-   g.strokeStyle=teal;g.lineWidth=big?3.7:3;g.stroke()
+   g.strokeStyle='#093a41';g.lineWidth=6;g.stroke()
+   g.strokeStyle=teal;g.lineWidth=3.7;g.stroke()
   }
   for(const vehicle of town.traffic)if(vehicle.route){
-   g.beginPath();g.arc(vehicle.x,vehicle.z,big?2.75:2,0,Math.PI*2);g.fillStyle=gold;g.fill()
+   g.beginPath();g.arc(vehicle.x,vehicle.z,2.75,0,Math.PI*2);g.fillStyle=gold;g.fill()
   }
-  if(big){
+  {
    g.font='bold 14px Arial';g.textAlign='center';g.fillStyle='#94b6bf'
    g.fillText('ОБЪЕЗДНАЯ',-100,-257);g.fillText('ЖИЛОЙ РАЙОН',31,187)
    g.fillText('СЕВЕРНЫЙ',106,-145)
   }
   landmarks.forEach(([,x,z,icon],i)=>{
-   if(i===spot||!big&&Math.hypot(x-car.x,z-car.z)<14)return
-   g.save();g.translate(x,z);if(!big)g.rotate(car.yaw)
-   marker(g,0,0,big?11:6.5,icon,i===1?gold:paper);g.restore()
+   if(i===spot)return
+   g.save();g.translate(x,z);
+   marker(g,0,0,11,icon,i===1?gold:paper);g.restore()
   })
   if(target){
-   g.save();g.translate(target.x,target.z);if(!big)g.rotate(car.yaw)
-   marker(g,0,0,big?12:7,'◆','#061721',teal);g.restore()
+   g.save();g.translate(target.x,target.z);
+   marker(g,0,0,12,'◆','#061721',teal);g.restore()
   }
  }
  function paintLarge(){
   const g=large.getContext('2d');g.setTransform(2,0,0,2,640,760)
-  drawRoads(g,true)
+  drawRoads(g)
   g.save();g.translate(car.x,car.z);g.rotate(car.yaw);arrow(g,14);g.restore()
   marker(g,276,-338,15,'С',paper,'#0b1720')
   out.textContent=target?(spot<0?'Точка на карте':landmarks[spot][0])+'　·　'+(Number.isFinite(via.d)?Math.round(via.d+distance(car,via))+' м':'Вне сети дорог'):''
@@ -172,25 +179,50 @@ export function navigation(s,car,world,opt,pause){
    via=nearest(car)
    if(distance(car,target)<9){target=null;spot=-1;arrived=s.time+3}
   }
-  const g=radar.getContext('2d'),scale=1.27-Math.min(.39,Math.abs(car.speed)*.013)
+  const guiding=!!target||arrived>s.time
+  mini.classList.toggle('guiding',guiding)
+  const g=radar.getContext('2d'),scale=1.09-Math.min(.34,Math.abs(car.speed)*.011)
   g.setTransform(2,0,0,2,214,214);g.clearRect(-107,-107,214,214)
-  g.save();g.beginPath();g.arc(0,0,97,0,Math.PI*2);g.clip()
-  g.fillStyle='#091922';g.fillRect(-100,-100,200,200)
-  g.save();g.translate(0,11);g.scale(scale,scale);g.rotate(-car.yaw);g.translate(-car.x,-car.z)
-  drawRoads(g,false);g.restore()
-  const rim=g.createRadialGradient(0,0,34,0,0,100)
-  rim.addColorStop(0,'#00000000');rim.addColorStop(1,'#00121f99')
-  g.fillStyle=rim;g.fillRect(-100,-100,200,200)
-  g.save();g.translate(0,11);arrow(g,14);g.restore()
-  g.restore()
-  g.beginPath();g.arc(0,0,98,0,Math.PI*2);g.lineWidth=4;g.strokeStyle='#091b27d4';g.stroke()
-  g.lineWidth=1.4;g.strokeStyle='#d3faffba';g.stroke()
-  marker(g,-89*Math.sin(car.yaw),-89*Math.cos(car.yaw),10,'С',teal,'#122733')
-  if(target||arrived>s.time){
-   g.fillStyle='#09232af5';g.beginPath();g.roundRect(-45,76,90,25,10);g.fill()
-   g.font='bold 16px Arial';g.fillStyle=teal
-   g.fillText(!target?'На месте':Number.isFinite(via.d)?Math.round(via.d+distance(car,via))+' м':'Вне сети',0,89)
+  g.save()
+  const fog=g.createRadialGradient(0,0,14,0,0,103)
+  fog.addColorStop(0,s.day?'#101e2aba':'#0a142184')
+  fog.addColorStop(.52,s.day?'#101e2a8c':'#0814205a')
+  fog.addColorStop(1,'#0a142100')
+  g.fillStyle=fog;g.fillRect(-107,-107,214,214)
+  g.save()
+  g.translate(0,11);g.scale(scale,scale);g.rotate(-car.yaw);g.translate(-car.x,-car.z)
+  g.lineCap=g.lineJoin='round'
+  g.strokeStyle='#09111e70';g.lineWidth=7/scale;g.stroke(lanes)
+  g.strokeStyle=guiding?'#dee6ed84':'#dee6edb8';g.lineWidth=3.1/scale;g.stroke(lanes)
+  if(target&&via&&Number.isFinite(via.d)){
+   g.beginPath()
+   for(let n=via;n;n=n.next)g.lineTo(n.x,n.z)
+   g.strokeStyle=teal;g.lineWidth=4.8/scale;g.stroke()
+   g.beginPath();g.arc(target.x,target.z,6/scale,0,Math.PI*2);g.fillStyle=teal;g.fill()
   }
+  for(const v of town.traffic)if(v.route&&distance(v,car)<92){
+   g.beginPath();g.arc(v.x,v.z,2.7/scale,0,2*Math.PI);g.fillStyle='#eee4d6';g.fill()
+  }
+  g.restore()
+  // The perimeter dissolves into the snow. No bezel or solid map disc.
+  const mask=g.createRadialGradient(0,0,42,0,0,104)
+  mask.addColorStop(0,'black');mask.addColorStop(1,'transparent')
+  g.globalCompositeOperation='destination-in'
+  g.fillStyle=mask;g.fillRect(-107,-107,214,214);g.restore()
+  g.save();g.translate(0,11)
+  g.beginPath();g.moveTo(0,-12);g.lineTo(9,9);g.lineTo(0,5);g.lineTo(-9,9);g.closePath()
+  g.fillStyle=guiding?paper:teal;g.strokeStyle='#10212aeb';g.lineWidth=3
+  g.stroke();g.fill();g.restore()
+  g.save();g.textBaseline='middle';g.textAlign='center'
+  g.fillStyle=paper;g.shadowColor='#030812';g.shadowBlur=6;g.shadowOffsetY=1
+  if(guiding){
+   g.font='500 18px Helvetica Neue, Arial'
+   g.fillText(!target?'На месте':Number.isFinite(via.d)?Math.round(via.d+distance(car,via))+' м':'Вне сети',0,83)
+  }else{
+   g.font='500 14px Helvetica Neue, Arial'
+   g.fillText('С',-79*Math.sin(car.yaw),-79*Math.cos(car.yaw))
+  }
+  g.restore()
  }
  return {open,update,get target(){return target},get metres(){return via?.d}}
 }

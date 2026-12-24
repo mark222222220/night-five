@@ -451,8 +451,8 @@ export function makeSound(s,levels={}) {
     const swell=running?(.82+.035*sin(5.7*t)+.011*sin(71*t))*(1-damage*.23):0
     const idle=1-arcing(rpm,816,1188),low=1-arcing(rpm,1170,1610),mid=1-arcing(rpm,1500,2760),high=1-arcing(rpm,2720,4210)
     // Distinct firing order and intake colour over the same field recordings.
-    const four=car.model===1,eight=car.model===2
-    const orderRatio=four?2/3:eight?4/3:1
+    const four=car.model===1||car.model===3,eight=car.model===2||car.model===4
+    const orderRatio=four?2/3:eight?4/3:car.model===5?5/6:1
     const pitch=rpm*orderRatio*(1+.0027*sin(t*7.2)+.0012*sin(t*28.7)+damage*.008*sin(70*t))
     const order=(name,k,multiple=1)=>{
       const voice=loops[name];glide(voice.g,k*swell,.039)

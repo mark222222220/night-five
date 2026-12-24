@@ -26,7 +26,9 @@ export function makeCar(surface, nearby=()=>[], impact=()=>{}) {
   const a={wheels,reset,repair,ignite,shift,step,tune,model:0};
   function tune(id){
     a.model=id
-    const row=[[1510,2450,.317,3.23,.745,1.346,1.414],[970,1375,.302,3.91,.678,1.212,1.212],[2050,3670,.349,2.93,.8,1.52,1.52]][id]
+    const row=[[1510,2450,.317,3.23,.745,1.346,1.414],[970,1375,.302,3.91,.678,1.212,1.212],[2050,3670,.349,2.93,.8,1.52,1.52],
+     [945,1320,.295,3.83,.699,1.23,1.23],[1920,2980,.344,3.15,.814,1.484,1.484],
+     [1475,2590,.325,3.46,.72,1.4,1.4],[1310,2050,.343,3.42,.703,1.207,1.207]][id]
     mass=row[0];inertia=row[1];radius=row[2];finalDrive=row[3];wheelbase=row[5]+row[6]
     wheels.forEach((w,i)=>{
       w.side=(i%2?1:-1)*(row[4]+(!id&&i>=2?.003:0))
@@ -71,8 +73,8 @@ export function makeCar(surface, nearby=()=>[], impact=()=>{}) {
       const dx=ob.x-a.x,dz=ob.z-a.z,r=ob.r+.18;
       if(dx*dx+dz*dz>(r+2.63)**2) continue;
       const u=c*dx+s*dz,v=s*dx-c*dz;
-      const half=a.model===1?.625:a.model===2?.765:.70
-      let x=clamp(u,-half,half),f=clamp(v,a.model===1?-2.10:a.model===2?-2.51:-2.24,a.model===1?1.68:a.model===2?2.26:2.12);
+      const half=[.70,.625,.765,.635,.752,.699,.687][a.model]
+      let x=clamp(u,-half,half),f=clamp(v,-[2.24,2.1,2.51,1.87,2.49,2.39,2.31][a.model],[2.12,1.68,2.26,1.87,2.15,2.05,1.84][a.model]);
       let nx=x-u,nf=f-v;
       const dist=Math.sqrt(nx*nx+nf*nf);
       if(dist>=r) continue;
@@ -220,7 +222,8 @@ export function makeCar(surface, nearby=()=>[], impact=()=>{}) {
     }
     startFlare*=Math.exp(-3*h);
     const ratio=finalDrive*(a.gear===-1?-3.89:ratios[a.gear]);
-    const driveRpm=Math.max(0,(wheels[2].spin+wheels[3].spin)*ratio*15/Math.PI);
+    const axle=a.model===3?0:2;
+    const driveRpm=Math.max(0,(wheels[axle].spin+wheels[axle+1].spin)*ratio*15/Math.PI);
     const clutchIn=1-sat(input.clutch||0);
     const engage=a.running&&ratio?clutchIn*sat(1-shiftTime/.212)*(1-hand)*sat((driveRpm-480)/560+gas*1.38):0;
     a.clutch=1-engage;
@@ -232,7 +235,7 @@ export function makeCar(surface, nearby=()=>[], impact=()=>{}) {
       Math.max(idle,driveRpm*engage+(1-engage)*freeRpm,idle+gas*940*engage);
     a.rpm=approach(a.rpm,Math.min(6770,targetRpm),a.running?13:6,h);
     if(a.rpm>6480)revCut=.087;
-    const engineTorque=(a.model===1?.49:a.model===2?1.64:1)*(245-0.0000060*(a.rpm-4220)**2)*(1+sport*(.31+.074*sat(1-v/20)));
+    const engineTorque=[1,.49,1.64,.52,2.08,.78,1.19][a.model]*(245-0.0000060*(a.rpm-4220)**2)*(1+sport*(.31+.074*sat(1-v/20)));
     a.firing=a.running&&!a.disabled&&revCut<=0;
     a.engineLoad=a.firing?gas*(autoShift?sat(1-shiftTime/.184):1):0;
     // Taper drive close to the governor, even with a manual gearbox.
@@ -244,7 +247,7 @@ export function makeCar(surface, nearby=()=>[], impact=()=>{}) {
     const gearLimit=!manual?(a.gear===1?.65+.14*sport:a.gear===-1?.52-.06*sport:a.gear===2?.92+.05*sport:1):1;
     const force=engage*(power*fade*gearLimit-coast)*ratio*.91/radius;
     // Finite preload and speed-sensitive locking at the differential.
-    const diff=clamp((wheels[3].spin-wheels[2].spin)*41,-220-Math.abs(force)*.14,220+Math.abs(force)*.14);
+    const diff=clamp((wheels[axle+1].spin-wheels[axle].spin)*41,-220-Math.abs(force)*.14,220+Math.abs(force)*.14);
     const vertical=mass*g;
     let grip=0;
     let fx=0,ff=0,moment=0,aligning=0,maxSlip=0,bump=0,roll=0,pitch=0;
@@ -265,7 +268,8 @@ export function makeCar(surface, nearby=()=>[], impact=()=>{}) {
       const side=vx*c-vf*s,line=vx*s+vf*c;
       const limit=mu*w.load*(mass*g/(4*w.load))**.14*(1-w.damage*.27);
       const stop=clamp((rear?brake*.89+hand*1.7:brake*1.22)+(w.locked||a.disabled?1.6:0),0,1.7);
-      let drive=rear?force*.5+(i===2?diff:-diff):0;
+      const driven=(i&2)===axle;
+      let drive=driven?force*.5+(i===axle?diff:-diff):0;
       // Project inertia along the tread and cap at the friction ellipse.
       const extra=w.spin*radius-line;
       // A full throttle start used to saturate wheel slip until the rev cut,
@@ -274,11 +278,11 @@ export function makeCar(surface, nearby=()=>[], impact=()=>{}) {
       let bite=limit*(1+sport*snowGrip*(.32+.68*launch));
       if(arcade){
         grip+=limit/vertical;
-        // Extra low-speed traction still requires a driven rear contact
+        // Extra low-speed traction still requires a driven contact
         // patch and respects the local friction, gear, clutch and damage.
-        if(rear&&a.gear>0&&drive>0)bite*=1+(.236+.157*sport)*launch*sat((21-v)/10);
+        if(driven&&a.gear>0&&drive>0)bite*=1+(.236+.157*sport)*launch*sat((21-v)/10);
       }
-      if(rear&&!manual && gas>.14&&drive*line>=-.25){
+      if(driven&&!manual && gas>.14&&drive*line>=-.25){
         const spin=Math.abs(extra),control=launch*sat((spin-.45-.062*v)/(.98+.04*v));
         const ceiling=bite*(.98-.16*sat(spin/5));
         drive+=(clamp(drive,-ceiling,ceiling)-drive)*control;
@@ -301,7 +305,7 @@ export function makeCar(surface, nearby=()=>[], impact=()=>{}) {
       if(w.locked||a.disabled) w.spin=0;
       w.phase=(w.phase+w.spin*h)%(Math.PI*2)
       const demand=Math.abs(longitudinal/bite)
-      const driveSlip=rear?spinning*gas*(1-hand):0
+      const driveSlip=driven?spinning*gas*(1-hand):0
       const available=Math.sqrt(Math.max(.064,1.-(.323+.09*driveSlip)*demand*demand))
       const lateralBudget=available*(1-.047*spinning)*(1-(rear?hand*.695:0))
       const excess=sat((Math.abs(norm)-1.34)/3.48)

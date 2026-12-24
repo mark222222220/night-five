@@ -6,6 +6,26 @@ const data=globalThis.__data={},chunks=new Map(),progress=new Map()
 // Choose one complete set at launch. Never replace a live texture under the wheels.
 const full=!compact&&new URLSearchParams(location.search).has('hd')
 const list=files.common.concat(compact?files.mobile:full?files.hd:files.desktop)
+// A new player needs only the E34. A saved car travels with the startup
+// set. Other meshes load on first inspection and never during a drive.
+const slots=files.garage.map(([path])=>data[files.names[path]]=[]),jobs=new Map()
+let chosen=0
+try{
+ const state=JSON.parse(localStorage.getItem('N5-03')||'{}').opt?.garage
+ if(Number.isInteger(state?.chosen)&&state.owned?.[state.chosen]===true)chosen=state.chosen
+}catch{}
+if(files.garage[chosen-1])list.push(files.garage[chosen-1])
+globalThis.__garageModel=id=>{
+ const slot=slots[id-1]
+ if(!slot||slot.length)return null
+ if(!jobs.has(id)){
+  jobs.set(id,download(files.garage[id-1],true).then(moduleFor).then(m=>{
+    if(!Array.isArray(m.default)||m.default.length!==3)throw Error('Модель повреждена')
+    slot.push(...m.default)
+  }).finally(()=>jobs.delete(id)))
+ }
+ return jobs.get(id)
+}
 const total=list.reduce((n,r)=>n+r[1],0)
 let running=false,entered=false
 if(compact)document.getElementById('keysHelp').textContent='Управление на экране · Удобнее играть горизонтально'
@@ -84,6 +104,11 @@ async function start(){
   for(const [path] of list){
    if(path.endsWith('.bin')||path==='drive.js')continue
    const m=await moduleFor(chunks.get(path))
+   if(path===files.garage[chosen-1]?.[0]){
+    const slot=slots[chosen-1]
+    slot.length=0;slot.push(...m.default)
+    continue
+   }
    if(path.startsWith("scan-")||path.startsWith("skins-")){
     Object.assign(path.startsWith("scan-")?data.scan:data.skins,m.default)
     continue
