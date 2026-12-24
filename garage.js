@@ -6,10 +6,11 @@ const cars=[
  ['ВАЗ-2109','1.5 · Передний привод',90,'#794043'],
  ['BMW M5 F10','4.4 · V8',620,'#204579'],
  ['Mercedes-Benz 300 D W123','3.0 · Дизель',260,'#976539'],
- ['Mercedes-Benz 300 SL','3.0 · Рядная шестёрка',750,'#adb5c0']
+ ['Mercedes-Benz 300 SL','3.0 · Рядная шестёрка',750,'#adb5c0'],
+ ['ВАЗ-2121 «Нива»','1.6 · Полный привод',180,'#d7aa41']
 ]
 const cost=50,week=7*24*60*60*1000
-export function garage(s,car,opt,save,resize,swap){
+export function garage(s,car,opt,save,resize,swap,prepare){
  validPaint(opt)
  const state=opt.garage??={}
  if(!Number.isSafeInteger(state.coins)||state.coins<0)state.coins=0
@@ -22,7 +23,7 @@ export function garage(s,car,opt,save,resize,swap){
  function select(id){
   const ticket=++serial
   failed=loading=-1
-  const job=globalThis.__garageModel?.(id)
+  const job=prepare?.(id)
   if(!job){show(id);return}
   loading=id
   job.then(()=>{

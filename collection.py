@@ -55,7 +55,10 @@ def scan_profile():
   cols.append((a,min(.823,max(.706,ww)),high))
  return cols
 def samara():
- profile=scan_profile()
+ # The bundled transverse measurements are taken from the previous bake.
+ # With the original GLB present the full scan can be sampled again.
+ cached=out/'samara-profile.json'
+ profile=json.loads(cached.read_text()) if cached.exists() else scan_profile()
  b,g,r=buffers()
  def interp(a,t):
   if t<=a[0][0]:return a[0][1]
@@ -69,8 +72,8 @@ def samara():
  def belt(z):return interp([(-1.985,.697),(-1.5,.773),(-.94,.851),(.59,.885),(1.49,.914),(1.97,.867)],z)
  def high(z):
   v=interp([(-1.985,.716),(-1.86,.75),(-.915,.893),(-.22,1.344),(-.09,1.382),(.44,1.404),(1.047,1.393),(1.234,1.368),(1.866,.949),(1.967,.887)],z)
-  return v+max(-.013,min(.013,(interp(tops,z)-v)*.37))
- def shoulder(z):return width(z)-.037
+  return interp(tops,z) if cached.exists() and -1.92<=z<=1.92 else v+max(-.013,min(.013,(interp(tops,z)-v)*.37))
+ def shoulder(z):return skin(z,belt(z))
  def roof(z):
   return interp([(-1.985,.65),(-.915,.734),(-.2,.631),(-.09,.608),(1.24,.607),(1.86,.707),(1.967,.691)],z)
  def skin(z,y):
@@ -78,7 +81,7 @@ def samara():
   return width(z)+bulge
  def lower(z):
   d=min(abs(z+1.23),abs(z-1.23))
-  return .298+sqrt(max(0,.348**2-d**2)) if d<.346 else .149
+  return .298+sqrt(max(0,.348**2-d**2)) if d<.346 else .234 if abs(z)>1.575 else .149
  def canopy(z,q):
   return roof(z)*q,high(z)-(.024+.007*cos(z))*q*q,z
  def pillar(z,t):
@@ -89,13 +92,28 @@ def samara():
   def outer(u,v):
    z=-1.98+3.947*u
    return surf(z,lower(z)*(1-v)+belt(z)*v)
-  patch(b,1,outer,244,12)
+  patch(b,1,outer,320,18)
+  # Join the crown of the roof to the C pillar. The roof is slightly
+  # crowned and the pillar seam must share that exact boundary.
+  for z0,z1 in [(-1.979,-.895),(-.895,-.16),(-.16,1.235),(1.235,1.965)]:
+   def return_fold(u,v):
+    z=z0+u*(z1-z0)
+    x,y,_=pillar(z,1)
+    return side*x,y*(1-v)+v*canopy(z,1)[1],z
+   patch(b,1,return_fold,42)
+  for sign in (-1,1):
+   def corner(u,v):
+    z=-1.98 if sign<0 else 1.967
+    y=.236+((.695 if sign<0 else .878)-.236)*v
+    a=skin(z,y)
+    return side*(a+(.748-a)*u+.012*sin(pi*u)),y,sign*(abs(z)+(.065 if sign<0 else .04)*sin(u*pi*.73)-.089*u)
+   patch(b,1,corner,8,16)
   for z0,z1 in [(-1.98,-.9),(-.9,-.185),(-.185,1.23),(1.23,1.967)]:
    def up(u,v):
     z=z0+(z1-z0)*u
     x,y,z=pillar(z,v)
     return side*x,y,z
-   patch(b,1,up,30,7)
+   patch(b,1,up,42,10)
   for arch in (-1.23,1.23):
    for j in (0,1):
     def lip(u,v):
@@ -155,7 +173,7 @@ def samara():
  def fascia(sign,M):
   def face(u,v):
    q=2*u-1
-   return .748*q,.21+(M-.21)*v-.021*q*q,sign*(1.987-.052*q*q)
+   return .748*q,.236+(M-.236-.021*q*q)*v,sign*(1.987-.052*q*q)
   patch(b,1,face,26,8)
   for y,h,depth in [(.236,.176,.108),(.398,.047,.108),(.424,.024,.094)]:
    for j in range(3):
@@ -170,7 +188,36 @@ def samara():
  box(b,0,0,.565,-1.982,.721,.188,.035)
  for j in range(6):box(b,0,0,.497+j*.028,-2.004,.693,.012,.015)
  box(b,2,0,.58,-2.017,.06,.094,.008);box(b,0,0,.58,-2.023,.047,.076,.008)
+ # Split-beam blades and arms are seated on the glass surface.
+ def wiper(start,end,t,width):
+  def path(u,v):
+   x=start[0]*(1-u)+end[0]*u+(v-.5)*width
+   z=start[1]*(1-u)+end[1]*u
+   return x,canopy(z,x/roof(z))[1]+t,z+(v-.5)*width
+  patch(b,0,path,23,2)
+ wiper((.067,1.869),(-.262,1.677),.029,.025)
+ wiper((-.048,1.813),(-.512,1.553),.015,.022)
+ oval(b,0,.065,.981,1.85,.029,.026,.031)
+ for q in (-.349,.252):
+  wiper((q+.147,-.92),(q-.065,-.803),.021,.022)
+  wiper((q+.21,-.831),(q-.296,-.759),.012,.018)
  for side in (-1,1):
+  # Rubber glazing seals, stamped scuttle, and rear-quarter air outlets.
+  for z0,z1 in ((-.906,-.17),(1.249,1.851)):
+   def glazing(u,v):
+    z=z0+u*(z1-z0)
+    x,y,_=canopy(z,side*(1.-.038*v))
+    return x,y+.008,z
+   patch(b,0,glazing,42,3)
+  for i in range(13):
+   x=side*(.183+.019*i)
+   patch(b,0,lambda u,v:(x+.009*v,canopy(-.99+.055*u,x/roof(-.99+.055*u))[1]+.005,-.99+.055*u),4)
+  for i in range(6):
+   def vent(u,v):
+    z=1.46+i*.026-.156*v+.013*u
+    x,y,z=pillar(z,.135+.62*v)
+    return side*(x+.009),y,z
+   patch(b,0,vent,2,12)
   def lens(z,y,x,w,h,k):
    patch(b,k,lambda u,v:(side*(x+w*u),y+v*h,z+(-1 if z>0 else 1)*(.055*(x+w*u)**2/.75**2-.005*sin(pi*u))),14,3)
   lens(-2.005,.47,.35,.386,.216,0)
@@ -180,14 +227,31 @@ def samara():
   lens(2.023,.565,.328,.095,.102,10)
   lens(2.023,.565,.428,.143,.102,8)
   lens(2.023,.565,.576,.146,.102,7)
-  for j in range(7):box(b,19,side*(.46+.027*j),.735,1.977-.004*j,.017,.024,.005)
+  # Stepped lower valance, corner reflectors and capped bumper ends.
+  for sign in (-1,1):
+   for j in range(3):
+    patch(b,0,lambda u,v:(side*(.236+.364*u),.264+.028*j+.016*v,sign*(2.052-.069*((.236+.364*u)/.769)**6)),20)
+   patch(b,0,lambda u,v:(side*(.756+.037*sin(pi*u)),.232+.218*v,sign*(1.986-u*.108)),10,3)
+  box(b,18,side*.686,.356,2.008,.109,.032,.011)
   for j in range(2):box(b,0,side*(.339+.038*j),.885,-.923,.36,.011,.014)
+ # Raised black trim and slatted grille, high-mounted rear brake lamp.
+ for j in range(5):box(b,19,0,.504+.03*j,-2.015,.699,.004,.008)
+ box(b,20,0,1.317,1.321,.343,.022,.021)
  box(b,0,0,.69,1.998,.682,.043,.039)
  box(b,0,0,.893,1.966,1.392,.021,.029)
  box(b,0,0,.914,1.928,.044,.032,.045)
  plate(b,2.016,.59);plate(b,-2.054,.351)
  oval(b,19,-.533,.202,1.938,.039,.037,.155)
  alloy(r,patch,.295,.088,12,'steel')
+ # Punched vents, four studs, hubcap and steel outer rim.
+ for j in range(12):
+  t=j*2*pi/12
+  patch(r,0,lambda u,v:(.086,.133*cos(t)+.024*v*cos(u*2*pi)*sin(t)+.009*v*sin(u*2*pi)*cos(t),.133*sin(t)-.024*v*cos(u*2*pi)*cos(t)+.009*v*sin(u*2*pi)*sin(t)),16)
+ for j in range(4):
+  t=j*pi/2
+  oval(r,0,.076,.05*cos(t),.05*sin(t),.009,.013,.013)
+  oval(r,19,.082,.05*cos(t),.05*sin(t),.007,.008,.008)
+ patch(r,19,lambda u,v:(.091+.004*sin(pi*v),(.153+.018*v)*cos(u*2*pi),(.153+.018*v)*sin(u*2*pi)),56,5)
  emit('samara',[b,g,r])
 if __name__=='__main__' and sys.argv[-1]=='samara':samara()
 def triangles(keep):
@@ -253,20 +317,31 @@ def m5():
  for o in bpy.data.objects:
   if o.type!='MESH':continue
   name=o.name.split('_Material')[0]
+  if name.startswith('wheel.001|Plane.002'):
+   # Preserve the source tyre and tread. Use one assembly for four wheels.
+   reduce_geometry(o,.047);keep.append(o);continue
   if name.startswith(('Circle','wheel','Sphere','Plane.007','Plane.017','Cube.001')):continue
   keep.append(o)
   if len(o.data.polygons)>900:
-   ratio=.39 if name=='Plane' else .095 if name.startswith(('Cylinder','Plane.020','Honey')) else .14
+   ratio=1 if name in ('Plane','Plane.005','Plane.010','Plane.012','Plane.014','Plane.016') else .18 if name.startswith(('Cylinder','Plane.020')) else .74
    reduce_geometry(o,ratio)
  for name,mat,p,tri in triangles(keep):
   name=name.split('_Material')[0]
-  k={'Plane':1,'Plane.005':10,'Plane.009':3,'Plane.010':3,'Plane.011':3,'Plane.013':3,'Plane.014':9,'Plane.015':18,'Plane.016':8,'Plane.018':2,'Plane.019':2,'Plane.025':17}.get(name,0)
+  if name.startswith('wheel.001|'):
+   for (x,z,y),N in tri:
+    r.insert(((x-.792)*.882,(y+.4125)*1.065,(z-1.2719)*1.065),(N.x,N.z,N.y),16)
+   continue
+  k={'Plane':1,'Plane.005':10,'Plane.009':3,'Plane.010':3,'Plane.011':3,'Plane.013':3,'Plane.014':9,'Plane.015':18,'Plane.016':8,'Plane.018':29,'Plane.019':29,'Plane.023':1,'Plane.024':1,'Plane.025':17}.get(name,0)
   if name.startswith('Cylinder.002'):k=0 if p.y>2.342 else 19
+  if name.startswith('Plane.020') and p.y<-.50:k=1
   if k==9 and .054<p.z<.078 and abs(p.x)>.58:k=7
   if k==8 and .034<p.z<.058:k=10
   if k==10 and p.y<0 and abs(p.x)>.742:k=6
   for (x,z,y),N in tri:
-   (g if k==3 else b).insert((x*1.065,(y+.736)*1.054,(z+.115)*1.07),(N.x,N.z,N.y),k)
+   # Front and rear roundels sit on differently inclined surfaces.
+   uv=None
+   if k==29:uv=(.5+(x/.115 if z>0 else -x/.099),.5+((y-.129)/.116 if z>0 else ((y-.018)*.62+(z+2.186)*.79)/.103))
+   (g if k==3 else b).insert((x*1.065,(y+.736)*1.054,(z+.115)*1.07),(N.x,N.z,N.y),k,uv)
  for s in (-1,1):
   oval(b,0,s*.389,.675,.268,.256,.361,.103)
   oval(b,0,s*.389,1.012,.338,.15,.097,.097)
@@ -286,6 +361,37 @@ def m5():
  box(b,0,0,.86,1.44,1.36,.138,.615)
  box(b,0,0,.222,0,1.472,.093,3.54)
  plate(b,-2.336,.447);plate(b,2.486,.76)
- alloy(r,patch,.344,.122,10,'sport')
+ # Five split-spoke forgings, machined lip, dark inner barrel and wheel bolts.
+ for d0,d1,x0,x1,k in [(0,.255,-.071,-.071,0),(.241,.241,-.071,.105,0),(.241,.248,.105,.116,19),(.248,.26,.116,.118,2),(.26,.281,.118,.10,19),(0,.065,.09,.099,19),(.065,.079,.099,.085,0)]:
+  patch(r,k,lambda u,v:(x0+(x1-x0)*v,(d0+(d1-d0)*v)*sin(2*pi*u),(d0+(d1-d0)*v)*cos(2*pi*u)),80)
+ for j in range(5):
+  a=2*pi*j/5
+  for sign in (-1,1):
+   def split(u,v):
+    t=.052+.20*u
+    c=(.017+.051*u**1.25)*sign+(.032-.013*u)*(v-.5)
+    x=.097+.022*sin(pi*u*.8)-.006*(2*v-1)**6
+    return x,t*cos(a)-c*sin(a),t*sin(a)+c*cos(a)
+   patch(r,19,split,14,7)
+   for e in (0,1):
+    def flank(u,v):
+     x,y,z=split(u,e)
+     return x-.041*v,y,z
+    patch(r,0,flank,14)
+  for rad,x,k in [(.012,.103,0),(.006,.105,19)]:
+   patch(r,k,lambda u,v:(x,.048*cos(a+pi/5)+rad*v*cos(2*pi*u),.048*sin(a+pi/5)+rad*v*sin(2*pi*u)),12)
+ # Ventilated discs behind open spokes, centre caps and drilled tracks.
+ patch(r,25,lambda u,v:(.035,.199*v*sin(2*pi*u),.199*v*cos(2*pi*u)),60,3)
+ for i in range(24):
+  for j in range(3):
+   a=pi*(i+j*.19)/12;t=.144+.018*j
+   patch(r,0,lambda u,v:(.036,t*cos(a)+.004*v*cos(2*pi*u),t*sin(a)+.004*v*sin(2*pi*u)),6)
+ patch(r,29,lambda u,v:(.11,.07*(u-.5),.07*(v-.5)))
+ for s in (-1,1):
+  # Black rubber at the base of each side window and twin windscreen wipers.
+  patch(b,0,lambda u,v:(s*(.035+.579*u),.996+.033*u+.009*v,-.949+.097*u*u+.011*v),24)
+  for t,col in enumerate((30,31,32)):
+   patch(b,col,lambda u,v:(.339+.015*t+.012*u+.018*v,.945+.033*v,2.411-.014*v-.006*t))
+
  emit('m5',[b,g,r])
 if __name__=='__main__' and sys.argv[-1]=='m5':m5()

@@ -11,7 +11,7 @@ sources={
  'winterdata':'parts payload','cabin-data':'default:cabin','hands-data':'default:hands',
  'recordings':'samples','e34Maps':'maps','e34Mesh':'model','fresh-data':'default:designs','vaz':'default:vaz','w140':'default:w140'
 }
-garage=['vaz','w140','samara','m5','w123','gullwing']
+garage=['vaz','w140','samara','m5','w123','gullwing','niva']
 sources.update({name:'default:'+name for name in garage})
 with tempfile.TemporaryDirectory(dir='.') as tmp:
  stage=Path(tmp)
@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory(dir='.') as tmp:
                 '--legal-comments=inline','--outfile=drive.js'],check=True)
  loader=subprocess.check_output(['esbuild','loader.mjs','--bundle','--minify','--format=esm'],text=True)
 with Path('drive.js').open('a') as f:
- f.write('\n/*\n'+Path('THREE-LICENSE.txt').read_text()+'\n'+Path('FFLATE-LICENSE.txt').read_text()+'\n*/\n')
+ f.write('\n/*\n'+Path('FONT-LICENSE.txt').read_text()+'\n'+Path('THREE-LICENSE.txt').read_text()+'\n'+Path('FFLATE-LICENSE.txt').read_text()+'\n*/\n')
 def entry(name):
  p=Path(name)
  return [str(p),p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest()[:14]]
@@ -52,7 +52,7 @@ style="""<link rel="icon" href="lights.svg" type="image/svg+xml">
 #boot b{font:500 14px Menlo,monospace;letter-spacing:.03em;color:#ffe1c1;text-shadow:none;margin:0 auto 28px}
 #boot button{margin:0 auto 16px}
 </style>"""
-html=html.replace('</head>',style+'</head>').replace('<b>12:17</b><small></small>','''<div class="edition">ЗИМНИЙ СЕЗОН　/　4.2</div><div class="intro">Ночная пятёрка</div><small></small><b role="status">Загрузка · 0%</b><button hidden id="retry">Повторить загрузку</button>''')
+html=html.replace('</head>',style+'</head>').replace('<b>12:17</b><small></small>','''<div class="edition">ЗИМНИЙ СЕЗОН　/　4.3</div><div class="intro">Ночная пятёрка</div><small></small><b role="status">Загрузка · 0%</b><button hidden id="retry">Повторить загрузку</button>''')
 script='<script type="module">'+loader.replace("GAME_FILES",json.dumps(manifest))+'</script>'
 assert 'GAME_FILES' in loader
 html=html.replace('</head>','<style>#boot b{max-width:90vw;line-height:1.55}#boot #retry{padding:10px 24px}#boot [data-compact]{font-size:13px}</style></head>')

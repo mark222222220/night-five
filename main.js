@@ -107,10 +107,11 @@ addEventListener('resize',resize);resize()
 let usedPedal=false,resumeOnDrive=false
 let held=new Set(),hud=false,phase=-1,wipeWait=0,aim=0,tilt=0,radio=0,glance=0,glanceSpeed=0,focus=false,edge=0,gamepad=null,padEvents=[],turnArmed=false,turnStart=0,
  shock=0,sideHit=1,impactKind='',winTarget=0,winHeld=0,last=0,acc=0
-const garageUI=garage(s,car,opt,save,resize,()=>{score.reset();chase.reset();driver.reset();shock=0;cameraMode(true)})
+const garageUI=garage(s,car,opt,save,resize,()=>{score.reset();chase.reset();driver.reset();shock=0;cameraMode(true)},exterior.prepare)
+await exterior.prepare(garageUI.state.chosen)
 const score=makeScore(garageUI.reward)
 const navMap=navigation(s,car,world,opt,pause)
-const meters=instruments(s,car,opt,score,exterior.wheels)
+const meters=instruments(s,car,opt,score,exterior.wheels,renderer)
 const fingers=touch(s,action,()=>sound.unlock())
 let ui=makeUI({garageUI,opt,preset,s,car,maps,save,action,world,resize,pause,sound})
 
@@ -497,7 +498,7 @@ function tickFrame(now){
  while(acc+1e-11>=1/120){physics(1/120,controls);acc-=1/120}
  render(dt)
 }
-if(QA){window.qa={navMap,garageUI,score,sound,pick,exterior,chase,driver,grain,pace,drawExterior,shell,bake:require('./bake-probes.js').bake,world,car,s,opt,cam,eye,renderer,physics,input,action,render,pause,step:(dt,controls)=>{physics(dt,controls)},look:(a,t=0)=>{aim=a;tilt=t},pose:()=>[aim,tilt],frame:()=>frame,
+if(QA){window.qa={meters,navMap,garageUI,score,sound,pick,exterior,chase,driver,grain,pace,drawExterior,shell,bake:require('./bake-probes.js').bake,world,car,s,opt,cam,eye,renderer,physics,input,action,render,pause,step:(dt,controls)=>{physics(dt,controls)},look:(a,t=0)=>{aim=a;tilt=t},pose:()=>[aim,tilt],frame:()=>frame,
  capture(dt,output=true){frame++;render(dt);if(output)return renderer.domElement.toDataURL('image/jpeg',.961).split(',')[1]},
  pilot:require('./lap-test.js').pilot}}
 requestAnimationFrame(animate)

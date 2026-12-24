@@ -22,9 +22,9 @@ export function framePaint(camera,car,view,rect,width,height,id){
  const x=below?0:rect.width,y=below?rect.height:0
  const area=Math.max(.24,(width-x)/(height-y)),angle=car.yaw+view
  const dist=Math.max(5.25,5.25/area+1.88)*(id===2?1.09:1)
- camera.position.set(car.x-Math.sin(angle)*dist,1.53+dist*.155,car.z+Math.cos(angle)*dist)
+ camera.position.set(car.x-Math.sin(angle)*dist,1.14+dist*.131,car.z+Math.cos(angle)*dist)
  camera.fov=Math.min(104,2*Math.atan(Math.max(.36,.45/area)*height/(height-y))*180/Math.PI)
- camera.lookAt(car.x,.73+car.heave,car.z)
+ camera.lookAt(car.x,(id===7?.83:.69)+car.heave,car.z)
  camera.setViewOffset(width,height,x*.5,y*.5,width,height)
  camera.updateProjectionMatrix();camera.updateMatrixWorld()
 }

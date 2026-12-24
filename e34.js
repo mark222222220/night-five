@@ -4,7 +4,8 @@ import samara from './samara.js'
 import m5 from './m5.js'
 import w123 from './w123.js'
 import gullwing from './gullwing.js'
-const fleet=[vaz,w140,samara,m5,w123,gullwing]
+import niva from './niva.js'
+const fleet=[vaz,w140,samara,m5,w123,gullwing,niva]
 import {unzlibSync} from 'three/addons/libs/fflate.module.js'
 import * as T from 'three'
 import {ornaments} from './trim.js'
@@ -85,7 +86,7 @@ const vertexShader=`
   gl_Position=projectionMatrix*viewMatrix*w;
  }`
 const fragmentShader=sunlight+`
- uniform sampler2D salt,probeMap,marks,prisms,badge,airFreshener,headNormal,rimLabel;
+ uniform sampler2D livery,surfaceMap,salt,probeMap,marks,prisms,badge,airFreshener,headNormal,rimLabel;
  uniform vec4 lamps[12],signals,run;
  uniform vec3 enamelColor;uniform float powderLevel,roadSnow;
  uniform vec3 beamPower;
@@ -152,6 +153,21 @@ const fragmentShader=sunlight+`
   bool metal=m==2||m==19;
   bool body=m==1||m==28;
   float crystals=0.;
+  // The Niva has hand-painted wear maps, tangent normals and roughness.
+  // Recover the tangent frame from the actual UV chart, even on mirrored parts.
+  bool mapped=seriesId==7. && m!=11 && m!=15;
+  vec3 tint=vec3(1.);
+  float rough=.35;
+  if(mapped){
+   tint=texture2D(livery,tc).rgb;
+   vec3 surf=texture2D(surfaceMap,tc).rgb;
+   rough=surf.b;
+   vec3 s=cross(dFdy(p),n),t=cross(n,dFdx(p));
+   vec2 dx=dFdx(tc),dy=dFdy(tc);
+   vec3 u=s*dx.x+t*dy.x,v=s*dx.y+t*dy.y;
+   float inv=inversesqrt(max(1.e-12,max(dot(u,u),dot(v,v))));
+   n=normalize(n+(u*(2.*surf.x-1.)+v*(2.*surf.y-1.))*inv*.85);
+  }
   if(body||glass){
     float wide=1.-smoothstep(.57,.74,abs(local.x));
     float flatness=smoothstep(.8,.997,n.y);
@@ -226,6 +242,7 @@ const fragmentShader=sunlight+`
   float grit=(fine.b-.5)*.084+(a.r-.5)*.032;
   vec3 paint=body?enamelColor:base;
   if(body)paint*=.64+grit*.74;
+  if(mapped&&!lens&&!glass&&!body)paint=tint;
   if(m==11)paint=texture2D(marks,vec2(tc.x,.555+tc.y*.444)).rgb;
   if(m==12)paint=texture2D(badge,tc).rgb;
   if(m==23)paint=texture2D(rimLabel,tc).rgb;
@@ -237,7 +254,7 @@ const fragmentShader=sunlight+`
   if(m==24)wet=.36;
   if(m==25){
     float radius=length(local.yz);
-    paint*=.86+.075*sin(radius*1653.);
+    paint*=.56+.075*sin(radius*1653.);
     wet=.386;
   }
   if(m==16){
@@ -271,12 +288,28 @@ const fragmentShader=sunlight+`
     vec3 enamel=primer+fleck+clear;
     vec3 splash=(lights*vec3(.226,.23,.234)+.09*shine)*exposed;
     enamel=mix(enamel,splash,dirty*.57);
-    col=mix(enamel,col,crystals);
+    if(mapped){
+      float clean=smoothstep(.01,.20,tint.g-tint.b);
+      vec3 weathered=lights*tint*.72+shine*.07;
+      enamel=mix(weathered,enamel*(.68+.46*tint.g),.48+.52*clean);
+      enamel*=1.-.19*rough;
+    }
+    // Reduce blue sky fill along the sill and in the wheel arch recess.
+    float falloff=smoothstep(.11,.88,local.y);
+    col=mix(enamel*(.74+.26*falloff),col,crystals);
   }
   if(metal){
     float brushed=m==19?.55:.15;
     vec3 alloy=lights*paint*(.1+brushed*.58);
     col=alloy+shine*(1.19-brushed)+coat*.88+.21*spec;
+    #ifdef WHEEL
+     // A turned rim picks up strips of sky and dark contact shadows.
+     float band=.5+.5*refl.y;
+     col*=.70+.30*band;
+     col+=vec3(.086,.098,.107)*pow(band,5.);
+     col*=.76+.24*smoothstep(.12,.48,p.y);
+    #endif
+    if(mapped)col=mix(col,lights*tint,.68*rough);
     #ifdef WHEEL
      float recessed=smoothstep(.027,.109,abs(local.x));
      col*=mix(.48,1.,recessed)*smoothstep(.0,.13,p.y);
@@ -285,6 +318,7 @@ const fragmentShader=sunlight+`
   #ifdef WHEEL
    if(m==2||m==19)col=col/(.95+.42*max(col,vec3(0.)));
   #endif
+  if(m==25)col*=.72;
   if(m==16)col*=mix(.58,1.,smoothstep(.0,.123,p.y));
   if(m==17)col=shine+spec;
   if(m==15)col*=.49;
@@ -300,6 +334,15 @@ const fragmentShader=sunlight+`
     col=mix(col,paint*lights,crystals)+wire*vec3(.247,.147,.089)+dew*lights;
     alpha=sat(.54+.42*sqrt(fresnel)+.38*length(coat)+crystals+dew);
   }
+  if(m==29){
+   vec2 emblem=(tc-.5)*2.;
+   float r=length(emblem);
+   if(r>1.02)discard;
+   vec2 uv=vec2(134.+emblem.x*132.,137.+emblem.y*132.)/vec2(1024.,512.);
+   vec3 roundel=texture2D(marks,uv).rgb;
+   col=mix(roundel*(.36+.72*lights)+shine*.12,shine+.34,smoothstep(.86,.95,r));
+  }
+  if(m>=30&&m<=32)col=base*(lights+.36)+shine*.13;
   if(m==11&&local.z>0.)col+=paint*vec3(.57,.46,.32)*run.x*smoothstep(.61,.74,local.y);
   if(m==12||m==11||m==23)col+=paint*.237;
   if(m==24)col+=coat*.41;
@@ -381,11 +424,11 @@ const fragmentShader=sunlight+`
      float ring=1.-smoothstep(.002,.011,abs(d-.047));
      float eyebrow=1.-smoothstep(.002,.011,abs(y-.751-.019*(x-.54)));
      float lensEdge=1.-smoothstep(.046,.068,d);
-     col=col*(.144+.135*lensEdge)+vec3(.62,.67,.71)*(ring*.61+eyebrow*.57)+shine*.12;
-     radiant=vec3(.89,.94,1.)*beam*(.17+.54*lensEdge+ring*1.52+eyebrow+.56*exp(-d*d*2800.));
+     col=col*(.098+.107*lensEdge)+vec3(.775,.827,.898)*(ring*.86+eyebrow*.77)+shine*.145;
+     radiant=vec3(.89,.94,1.)*beam*(.06+.31*lensEdge+ring*1.74+eyebrow+.66*exp(-d*d*2800.));
     }else if(seriesId>0.){
-     float x0=seriesId==2.?.596:seriesId==3.?.52:.642;
-     float y0=seriesId==2.?.69:seriesId==3.?.574:.61;
+     float x0=seriesId==7.?.586:seriesId==2.?.596:seriesId==3.?.52:.608;
+     float y0=seriesId==7.?.772:seriesId==2.?.69:seriesId==3.?.574:.669;
      float d=distance(vec2(x,y),vec2(x0,y0));
      float reflectors=.69+.13*cos(d*147.)+.094*sin(x*573.);
      col=col*reflectors*.81+shine*.091;
@@ -413,7 +456,7 @@ export function makeE34(scene,worldU){
  let u=worldU
  if(!u)scene.traverse(o=>{if(o.material?.uniforms?.probeMap)u=o.material.uniforms})
  const pending=[]
- const plates=[decals("525"),decals("001"),decals("500"),decals("009"),decals("005"),decals("123"),decals("300")]
+ const plates=[decals("525"),decals("001"),decals("500"),decals("009"),decals("005"),decals("123"),decals("300"),decals("212")]
  const uniforms={
   ...Object.fromEntries(['dayMode','solar','brightness','sunMap','sunProject','lampDepth'].map(k=>[k,u[k]])),
   ...Object.fromEntries(['prisms','badge','airFreshener','headNormal','rimLabel'].map((name,i)=>{
@@ -424,7 +467,7 @@ export function makeE34(scene,worldU){
     return [name,{value:tex}]
   })),
   enamelColor:{value:new T.Color()},powderLevel:{value:0},roadSnow:{value:0},
-  seriesId:{value:0},aroma:{value:0},street:{value:null},live:{value:0},facePos:{value:Array.from({length:6},()=>new T.Vector3())},
+  seriesId:{value:0},livery:{value:null},surfaceMap:{value:null},aroma:{value:0},street:{value:null},live:{value:0},facePos:{value:Array.from({length:6},()=>new T.Vector3())},
   salt:u?.salt??{value:null},probeMap:u?.probeMap??{value:null},
   lamps:u?.lamps??{value:Array.from({length:12},()=>new T.Vector4())},
   beamPower:{value:new T.Vector3()},signals:{value:new T.Vector4()},run:{value:new T.Vector4()},
@@ -435,7 +478,7 @@ export function makeE34(scene,worldU){
  const geometry=model.map(part=>read(part)),bodies=[],shapes=[geometry]
  const sizes=[[.745,1.346,1.414,.32,1,1],[.678,1.212,1.212,.302,.96,.926],[.8,1.52,1.52,.349,1.043,1.13],
  [.699,1.23,1.23,.295,.927,.877],[.814,1.484,1.484,.344,1.062,1.052],
- [.72,1.4,1.4,.325,1,1.015],[.703,1.207,1.207,.343,.906,.963]]
+ [.72,1.4,1.4,.325,1,1.015],[.703,1.207,1.207,.343,.906,.963],[.738,1.1,1.1,.353,.94,.81]]
  let loaded=-1
  const wheels=[],brakes=[]
  for(let i=0;i<4;i++){
@@ -457,7 +500,7 @@ export function makeE34(scene,worldU){
     float a=1.-smoothstep(.01,.71,length(max(vec2(.0),d-vec2(.49,1.799))));
     gl_FragColor=vec4(.008,.012,.02,max(a*.83,t*.939));
    }`}))
- shade.position.set(0,.034,.044);shade.rotation.x=-Math.PI*.5;shade.renderOrder=-2;root.add(shade)
+ shade.position.set(0,.038,.044);shade.rotation.x=-Math.PI*.5;shade.renderOrder=-2;root.add(shade)
  const pendant=new T.Group()
  pendant.position.set(0,1.281,-.211)
  suspension.add(pendant)
@@ -472,8 +515,8 @@ export function makeE34(scene,worldU){
     bodies.forEach((m,i)=>m.geometry=assets[i])
     wheels.forEach(m=>m.geometry=assets[2])
     brakes.forEach(m=>m.visible=id===0)
-    glow.scale.set(width,[1,.93,1,.928,1.05,.993,.86][id],length)
-    glow.position.z=[0,.121,-.045,0,.135,.115,.235][id]
+    glow.scale.set(width,[1,.93,1,.928,1.05,.993,.86,1.08][id],length)
+    glow.position.z=[0,.121,-.045,0,.135,.115,.235,.026][id]
     shade.scale.set(width,length,1)
     uniforms.seriesId.value=id;uniforms.marks.value=plates[id];loaded=id
   }
@@ -502,7 +545,24 @@ export function makeE34(scene,worldU){
   uniforms.pane.value=s.window||0
   uniforms.country.value=Math.min(1,Math.max(0,(Math.hypot(car.x,car.z)-124)/62))
  }
- return {root,update,uniforms,wheels,brakes,ready:Promise.all(pending)}
+ // Decode texture atlases before switching the visible car, also on reload.
+ let readyAtlas
+ function prepare(id){
+  const job=globalThis.__garageModel?.(id)
+  if(id!==7)return job
+  if(!readyAtlas)readyAtlas=Promise.resolve(job).then(async()=>{
+   await Promise.all(['livery','surfaceMap'].map(async(key,i)=>{
+    const image=new Image()
+    image.src=niva[0][i+2]
+    await image.decode()
+    const texture=new T.Texture(image)
+    texture.anisotropy=4;texture.needsUpdate=true
+    uniforms[key].value=texture
+   }))
+  }).catch(err=>{readyAtlas=null;throw err})
+  return readyAtlas
+ }
+ return {root,update,prepare,uniforms,wheels,brakes,ready:Promise.all(pending)}
 }
 
 // Screen-facing haze is separate from the model. The forward vector is

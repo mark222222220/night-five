@@ -9,7 +9,7 @@ from pathlib import Path
 src=Path(sys.argv[sys.argv.index('--')+1]).resolve()
 out=Path(__file__).parent
 bpy.context.preferences.filepaths.save_version=0
-colors={0:0x15191e,1:0x8398aa,2:0xe4e6ed,3:0x40516a,6:0xdf811b,7:0xf38f14,8:0xa50910,9:0xad0c0f,10:0xcacdd0,11:0xeeeeee,13:0x263244,15:0x947b6b,16:0x2a292c,17:0x9cadbd,18:0x9f1521,19:0xbfc4c9,25:0x707575,28:0x6a7280}
+colors={0:0x15191e,1:0x8398aa,2:0xe4e6ed,3:0x40516a,6:0xdf811b,7:0xf38f14,8:0xa50910,9:0xad0c0f,10:0xcacdd0,11:0xeeeeee,13:0x263244,15:0x947b6b,16:0x2a292c,17:0x9cadbd,18:0x9f1521,19:0xbfc4c9,20:0x651011,25:0x707575,28:0x6a7280,29:0xffffff,30:0x55bbff,31:0x1933bc,32:0xef1933}
 class Buffer:
  def __init__(self):
   self.v=bytearray();self.idx=bytearray();self.at={}
@@ -145,4 +145,4 @@ def read_car(mb):
  (out/('w140.js' if mb else 'vaz.js')).write_text('export default '+json.dumps(arr,separators=(',',':'))+'\n')
 if __name__=='__main__':
  sys.path.insert(0,str(out))
- for k in (False,True):read_car(k)
+ read_car(True)
